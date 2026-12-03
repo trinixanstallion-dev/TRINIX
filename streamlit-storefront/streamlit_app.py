@@ -77,6 +77,11 @@ st.markdown(
       @keyframes hero-enter { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
       @media (max-width:700px) { .hero-stage { min-height:390px; border-radius:22px; padding:1.8rem 1.35rem; } .hero-stage:after { background:linear-gradient(90deg,rgba(5,7,12,.94),rgba(5,7,12,.64)),linear-gradient(0deg,rgba(5,7,12,.42),transparent); } .hero-stage h1 { font-size:clamp(2.25rem,11vw,3.4rem); } .hero-actions { align-items:stretch; } .hero-btn { width:100%; } }
       @media (prefers-reduced-motion:reduce) { .hero-stage:before,.hero-content { animation:none!important; } }
+      [data-testid="stRadio"] > div[role="radiogroup"] { display:flex; flex-wrap:wrap; gap:.35rem; padding:.38rem; border:1px solid rgba(255,255,255,.10); border-radius:999px; background:rgba(255,255,255,.035); }
+      [data-testid="stRadio"] > div[role="radiogroup"] label { border-radius:999px; padding:.42rem .9rem; transition:background .18s ease,color .18s ease; }
+      [data-testid="stRadio"] > div[role="radiogroup"] label:has(input:checked) { background:linear-gradient(110deg,#ffd19a,#f47c20); color:#17120d!important; }
+      [data-testid="stRadio"] > div[role="radiogroup"] label:has(input:checked) p { color:#17120d!important; font-weight:800; }
+      .contact-panel { margin-top:1.5rem; }
       .section-title { color:#f5f6f8; font-family:'Space Grotesk',sans-serif; font-size:1.9rem; font-weight:700; letter-spacing:-.035em; margin:1.8rem 0 .2rem; }
       .section-subtitle { color:#aab2c0; margin-bottom:1.2rem; }
       [data-testid="stVerticalBlockBorderWrapper"] { background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.11); border-radius:22px; box-shadow:0 14px 38px rgba(0,0,0,.19); backdrop-filter:blur(16px); }
@@ -247,7 +252,8 @@ def heading() -> None:
         st.caption("KIRINYA · KAMPALA")
 
 
-def render_shop(products: list[dict]) -> None:
+
+def render_hero() -> None:
     slides = [
         {
             "kicker": "YOUR LOCAL SPORTS PARTNER · KAMPALA, UGANDA",
@@ -279,12 +285,10 @@ def render_shop(products: list[dict]) -> None:
         f"<section class=\"hero-stage\" style=\"--hero-image:url('{slide['image']}')\">"
         f'<div class="hero-content"><div class="hero-kicker">✦ {slide["kicker"]}</div>'
         f'<h1>{slide["title"]}</h1><p>{slide["copy"]}</p>'
-        '<div class="hero-actions"><a class="hero-btn primary" href="#shop">Explore the collection&nbsp; ↗</a>'
-        f'<a class="hero-btn secondary" href="{order_url("Hello Trinixan Sports, I would like help choosing sports gear.")}">Order on WhatsApp&nbsp; →</a>'
+        '<div class="hero-actions"><span class="hero-btn primary">PERFORMANCE STARTS HERE&nbsp; ↗</span>'
         '</div></div></section>',
         unsafe_allow_html=True,
     )
-    st.markdown('<div class="hero-controls">', unsafe_allow_html=True)
     prev_col, counter_col, next_col = st.columns([1, 3, 1])
     with prev_col:
         if st.button("←", key="hero_previous", help="Previous featured collection"):
@@ -300,55 +304,166 @@ def render_shop(products: list[dict]) -> None:
         if st.button("→", key="hero_next", help="Next featured collection"):
             st.session_state[slide_key] = (current + 1) % len(slides)
             st.rerun()
-    st.markdown('</div>', unsafe_allow_html=True)
 
-    st.markdown('<div id="shop"></div><div class="section-title">Find your gear</div>', unsafe_allow_html=True)
-    categories = ["All gear"] + [category.title() for category in CATEGORIES]
-    selected_category = st.radio("Shop by category", categories, horizontal=True, label_visibility="collapsed")
-    if selected_category != "All gear":
-        products = [product for product in products if product["category"] == selected_category.lower()]
 
-    st.markdown('<div class="section-subtitle">Fresh picks for training, match day and everything in between.</div>', unsafe_allow_html=True)
+def render_product_grid(products: list[dict], key_prefix: str = "catalogue") -> None:
     if not products:
-        st.info("No products in this category yet. Check back soon or message us on WhatsApp.")
-    else:
-        for start in range(0, len(products), 3):
-            columns = st.columns(3, gap="large")
-            for column, product in zip(columns, products[start : start + 3]):
-                with column:
-                    with st.container(border=True):
-                        image_url = public_image_url(product.get("image_path"))
-                        if image_url:
-                            st.image(image_url, use_container_width=True)
-                        else:
-                            st.markdown(
-                                '<div style="height:170px;display:grid;place-items:center;border-radius:12px;'
-                                'background:linear-gradient(135deg,#171b35,#393451);font-size:5rem">⚽</div>',
-                                unsafe_allow_html=True,
-                            )
-                        st.caption(product["category"].title())
-                        st.subheader(product["name"])
-                        st.markdown(f'<div class="price">{format_price(product["price"])}</div>', unsafe_allow_html=True)
-                        if product.get("description"):
-                            with st.expander("Product details"):
-                                st.write(product["description"])
-                        st.link_button(
-                            "WhatsApp  ·  Order this item  ↗",
-                            order_url(f"Hello, I'm interested in {product['name']} ({format_price(product['price'])})."),
-                            type="primary",
-                            use_container_width=True,
+        st.info("No products in this collection yet. Check another category or message us on WhatsApp.")
+        return
+    for start in range(0, len(products), 3):
+        columns = st.columns(3, gap="large")
+        for column, product in zip(columns, products[start : start + 3]):
+            with column:
+                with st.container(border=True):
+                    image_url = public_image_url(product.get("image_path"))
+                    if image_url:
+                        st.image(image_url, use_container_width=True)
+                    else:
+                        st.markdown(
+                            '<div style="height:170px;display:grid;place-items:center;border-radius:12px;'
+                            'background:linear-gradient(135deg,#171b35,#393451);font-size:5rem">⚽</div>',
+                            unsafe_allow_html=True,
                         )
+                    st.caption(product["category"].title())
+                    st.subheader(product["name"])
+                    st.markdown(f'<div class="price">{format_price(product["price"])}</div>', unsafe_allow_html=True)
+                    if product.get("description"):
+                        with st.expander("Product details"):
+                            st.write(product["description"])
+                    st.link_button(
+                        "WhatsApp  ·  Order this item  ↗",
+                        order_url(f"Hello, I'm interested in {product['name']} ({format_price(product['price'])})."),
+                        type="primary",
+                        use_container_width=True,
+                        key=f"{key_prefix}_order_{product['id']}",
+                    )
 
-    st.markdown('<div class="section-title">Visit or message us</div>', unsafe_allow_html=True)
+
+def render_home(products: list[dict]) -> None:
+    render_hero()
+    st.markdown('<div class="section-title">Shop by category</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-subtitle">Find the right gear without digging through the whole store.</div>', unsafe_allow_html=True)
+    category_details = [
+        ("⚽", "Football boots", "Boots and match-day footwear"),
+        ("👕", "Jerseys", "Rep your team and your game"),
+        ("🏋️", "Gym outfits", "Training wear and active essentials"),
+        ("🏀", "Balls", "Equipment for the court and pitch"),
+        ("🪜", "Ladders", "Agility and training equipment"),
+        ("🎒", "Others", "More sports accessories"),
+    ]
+    rows = st.columns(3, gap="medium")
+    for index, (emoji, title, description) in enumerate(category_details):
+        with rows[index % 3]:
+            with st.container(border=True):
+                st.markdown(f'<div style="font-size:2rem">{emoji}</div><div style="font-weight:800;color:#fff">{title}</div><div style="font-size:.82rem;color:#aab2c0">{description}</div>', unsafe_allow_html=True)
+                if st.button("Explore category ↗", key=f"home_category_{index}", use_container_width=True):
+                    st.session_state["shop_category"] = title.lower()
+                    st.session_state["shop_category_radio"] = title
+                    st.session_state["main_navigation"] = "Shop"
+                    st.rerun()
+
+    st.markdown('<div class="section-title">Featured gear</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-subtitle">A quick look at what is available in the store.</div>', unsafe_allow_html=True)
+    render_product_grid(products[:3], "home")
+    if st.button("Explore the full shop  →", type="primary", use_container_width=False):
+        st.session_state["main_navigation"] = "Shop"
+        st.rerun()
+
+    st.markdown(
+        '<div class="contact-panel"><div class="section-title" style="margin-top:0">Ready to gear up?</div>'
+        '<p>Browse the collection or speak directly with our team for help choosing your next sports essential.</p></div>',
+        unsafe_allow_html=True,
+    )
+    st.link_button("Chat with Trinixan Sports on WhatsApp", order_url("Hello Trinixan Sports, I would like help choosing sports gear."), type="primary")
+
+
+def render_shop(products: list[dict]) -> None:
+    st.markdown('<div class="section-title">The Shop</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-subtitle">Explore the catalogue by category, search for an item and order directly with our team.</div>', unsafe_allow_html=True)
+    sidebar, catalogue = st.columns([1, 3.25], gap="large")
+    with sidebar:
+        with st.container(border=True):
+            st.markdown("**SHOP CATEGORIES**")
+            category_options = ["All gear"] + [category.title() for category in CATEGORIES]
+            stored_category = st.session_state.get("shop_category", "all gear")
+            category_lookup = {item.lower(): item for item in category_options}
+            default_category = category_lookup.get(str(stored_category).lower(), "All gear")
+            selected_category = st.radio(
+                "Choose a collection",
+                category_options,
+                index=category_options.index(default_category),
+                key="shop_category_radio",
+                label_visibility="collapsed",
+            )
+            st.session_state["shop_category"] = selected_category.lower()
+            st.divider()
+            st.caption("Need help choosing?")
+            st.link_button("Ask us on WhatsApp", order_url("Hello, please help me choose an item from your sports shop."), use_container_width=True)
+
+    with catalogue:
+        search_term = st.text_input("Search the catalogue", placeholder="Search boots, jerseys, balls...", label_visibility="collapsed")
+        filtered = products
+        if selected_category != "All gear":
+            filtered = [item for item in filtered if item["category"] == selected_category.lower()]
+        if search_term.strip():
+            term = search_term.strip().lower()
+            filtered = [
+                item for item in filtered
+                if term in item.get("name", "").lower()
+                or term in (item.get("description") or "").lower()
+                or term in item.get("category", "").lower()
+            ]
+        sort_order = st.selectbox("Sort products", ["Recently added", "Name: A to Z", "Price: low to high", "Price: high to low"], label_visibility="collapsed")
+        if sort_order == "Name: A to Z":
+            filtered = sorted(filtered, key=lambda item: item.get("name", "").lower())
+        elif sort_order == "Price: low to high":
+            filtered = sorted(filtered, key=lambda item: float(item.get("price", 0)))
+        elif sort_order == "Price: high to low":
+            filtered = sorted(filtered, key=lambda item: float(item.get("price", 0)), reverse=True)
+        st.caption(f"{len(filtered)} item(s) found")
+        render_product_grid(filtered, "shop")
+
+
+def render_about() -> None:
+    st.markdown('<div class="section-title">More than gear. It is a mindset.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-subtitle">The Trinixan Sports story.</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<section class="hero"><div class="eyebrow">✦ OUR STORY</div>'
+        '<h1>PLAY HARD.<br><span>SHOP SMART.</span></h1>'
+        '<p>Trinixan Sports is here for athletes, teams and everyday sports lovers who want to show up prepared. We bring sportswear and training essentials together in one convenient place in Kampala.</p></section>',
+        unsafe_allow_html=True,
+    )
+    values = [
+        ("⚡", "Performance", "Gear and essentials for the effort you put into your game."),
+        ("🤝", "Community", "A local sports partner that values players, teams and supporters."),
+        ("🎯", "Convenience", "A simple way to discover products and order directly with our team."),
+    ]
+    cols = st.columns(3, gap="large")
+    for col, (emoji, title, copy) in zip(cols, values):
+        with col:
+            with st.container(border=True):
+                st.markdown(f'<div style="font-size:2rem">{emoji}</div>', unsafe_allow_html=True)
+                st.subheader(title)
+                st.write(copy)
+    st.markdown("**Our promise**")
+    st.write("We aim to make finding sports essentials straightforward, welcoming and convenient — whether you are preparing for match day, training or supporting your team.")
+    if st.button("Explore our collection  →", type="primary"):
+        st.session_state["main_navigation"] = "Shop"
+        st.rerun()
+
+
+def render_support() -> None:
+    st.markdown('<div class="section-title">We are here to help.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-subtitle">Questions about products, orders or choosing the right gear? Reach our team.</div>', unsafe_allow_html=True)
     contact, inquiry = st.columns([1, 1.15], gap="large")
     with contact:
         with st.container(border=True):
             st.subheader("Trinixan Sports")
             st.write("📍 Kirinya Namboole, Kampala, Uganda")
-            contact_number = re.sub(r"\D", "", setting("store", "whatsapp_number", "256743923076"))
+            contact_number = re.sub(r"D", "", setting("store", "whatsapp_number", "256743923076"))
             st.write(f"📞 +{contact_number}" if contact_number else "📞 Contact us on WhatsApp")
             st.write("🕘 Mon–Sat: 9:00 AM–7:00 PM · Sun: 10:00 AM–4:00 PM")
-            st.link_button("Chat with us on WhatsApp", order_url("Hello, I'd like to ask about your sports gear."), type="primary")
+            st.link_button("Chat with us on WhatsApp", order_url("Hello, I'd like to ask about your sports gear."), type="primary", use_container_width=True)
     with inquiry:
         with st.container(border=True):
             st.subheader("Send an enquiry")
@@ -364,7 +479,13 @@ def render_shop(products: list[dict]) -> None:
                 else:
                     inquiry_text = f"Hello, my name is {name.strip()}. My email is {email.strip()}. {message.strip()}"
                     st.link_button("Open your WhatsApp message", order_url(inquiry_text), type="primary")
-
+    st.markdown('<div class="section-title">Quick answers</div>', unsafe_allow_html=True)
+    with st.expander("How do I place an order?"):
+        st.write("Open the Shop, choose your item and select its WhatsApp order button. Our team will help you complete the order.")
+    with st.expander("Can I ask about a product before ordering?"):
+        st.write("Absolutely. Use the WhatsApp support link or send an enquiry above.")
+    with st.expander("Where is Trinixan Sports located?"):
+        st.write("We are based in Kirinya Namboole, Kampala, Uganda.")
 
 def save_product(product_id: int | None, name: str, category: str, price: float, description: str, uploaded_image) -> None:
     if not name.strip() or category not in CATEGORIES or price <= 0:
@@ -488,20 +609,34 @@ def render_admin(products: list[dict]) -> None:
                     st.error("The product could not be deleted. Try again.")
 
 
+
 def main() -> None:
     heading()
-    page = st.radio("Choose a page", ["Shop", "Admin"], horizontal=True, label_visibility="collapsed")
+    page = st.radio(
+        "Main navigation",
+        ["Home", "Shop", "About", "Support", "Admin"],
+        horizontal=True,
+        label_visibility="collapsed",
+        key="main_navigation",
+    )
     try:
         products = load_products()
-    except Exception as error:
+    except Exception:
         st.error("The store database is not connected yet. Finish the Supabase setup in README.md, then reload this page.")
         st.caption("Required secrets: Supabase project URL and service role key in .streamlit/secrets.toml.")
         return
 
-    if page == "Shop":
+    if page == "Home":
+        render_home(products)
+    elif page == "Shop":
         render_shop(products)
+    elif page == "About":
+        render_about()
+    elif page == "Support":
+        render_support()
     else:
         render_admin(products)
+
     st.markdown(
         f'<div class="footer">© {__import__("datetime").datetime.now().year} Trinixan Sports · '
         "Orders and enquiries are completed with our team on WhatsApp.</div>",
