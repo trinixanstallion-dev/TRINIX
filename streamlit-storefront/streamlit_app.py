@@ -55,6 +55,28 @@ st.markdown(
       .hero-btn.primary { background:linear-gradient(110deg,#ffd19a,#efa454); color:#17120d!important; box-shadow:0 10px 30px rgba(242,166,90,.17); }
       .hero-btn.secondary { color:#f3f4f7!important; background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.19); backdrop-filter:blur(12px); }
       .hero-btn:hover { transform:translateY(-3px); box-shadow:0 14px 34px rgba(242,166,90,.17); }
+      .hero-stage { --hero-image:none; position:relative; isolation:isolate; min-height:360px; display:flex; align-items:center; overflow:hidden; border:1px solid rgba(255,255,255,.14); border-radius:28px; margin:1.2rem 0 .75rem; padding:clamp(2rem,5.4vw,4.7rem); background:#10131a; box-shadow:0 28px 85px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12); }
+      .hero-stage:before { content:''; position:absolute; inset:0; z-index:-2; background-image:var(--hero-image); background-size:cover; background-position:center 42%; transform:scale(1.025); animation:hero-drift 18s ease-in-out infinite alternate; }
+      .hero-stage:after { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,rgba(5,7,12,.96) 0%,rgba(5,7,12,.86) 36%,rgba(5,7,12,.36) 70%,rgba(5,7,12,.16) 100%),linear-gradient(0deg,rgba(5,7,12,.35),transparent 45%); }
+      .hero-content { max-width:690px; animation:hero-enter .65s cubic-bezier(.2,.75,.25,1) both; }
+      .hero-kicker { display:inline-flex; align-items:center; gap:.55rem; padding:.52rem .82rem; border:1px solid rgba(255,190,119,.38); border-radius:999px; background:rgba(12,14,20,.48); color:#ffd19a; font-size:.7rem; font-weight:800; letter-spacing:.15em; text-transform:uppercase; backdrop-filter:blur(12px); }
+      .hero-stage h1 { color:#fff; font-family:'Space Grotesk',sans-serif; font-size:clamp(2.45rem,5.6vw,4.8rem); line-height:1.03; letter-spacing:-.055em; font-weight:700; margin:1.1rem 0 .9rem; max-width:700px; text-wrap:balance; }
+      .hero-stage h1 span { color:#ff9b3d; background:linear-gradient(90deg,#ffd19a,#ff8127 78%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+      .hero-stage p { color:rgba(246,248,252,.84); font-size:clamp(.98rem,1.4vw,1.1rem); line-height:1.75; max-width:570px; margin:0; }
+      .hero-actions { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:1.55rem; }
+      .hero-btn { display:inline-flex; align-items:center; justify-content:center; padding:.88rem 1.25rem; border-radius:999px; font-family:'Inter',sans-serif; font-size:.9rem; font-weight:800; text-decoration:none!important; transition:transform .2s ease,box-shadow .2s ease,background .2s ease; }
+      .hero-btn.primary { color:#17120d!important; background:linear-gradient(110deg,#ffd19a,#f47c20); box-shadow:0 9px 28px rgba(244,124,32,.28),inset 0 1px 0 rgba(255,255,255,.42); }
+      .hero-btn.secondary { color:#fff!important; background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.28); backdrop-filter:blur(12px); }
+      .hero-btn:hover { transform:translateY(-3px); box-shadow:0 13px 34px rgba(244,124,32,.24); }
+      .hero-controls { display:flex; align-items:center; justify-content:center; gap:.85rem; margin:0 0 2.35rem; }
+      .hero-controls [data-testid="stButton"] button { min-height:2.35rem; width:2.65rem; padding:0; border-radius:999px; background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.16); color:#f7f7f7; }
+      .hero-controls [data-testid="stButton"] button:hover { border-color:rgba(255,177,100,.72); background:rgba(242,145,62,.16); }
+      .hero-counter { color:#aeb6c4; font-size:.78rem; letter-spacing:.14em; font-weight:800; text-align:center; padding-top:.55rem; }
+      .hero-counter strong { color:#ffd19a; }
+      @keyframes hero-drift { from { transform:scale(1.025) translateX(0); } to { transform:scale(1.085) translateX(-.5%); } }
+      @keyframes hero-enter { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+      @media (max-width:700px) { .hero-stage { min-height:390px; border-radius:22px; padding:1.8rem 1.35rem; } .hero-stage:after { background:linear-gradient(90deg,rgba(5,7,12,.94),rgba(5,7,12,.64)),linear-gradient(0deg,rgba(5,7,12,.42),transparent); } .hero-stage h1 { font-size:clamp(2.25rem,11vw,3.4rem); } .hero-actions { align-items:stretch; } .hero-btn { width:100%; } }
+      @media (prefers-reduced-motion:reduce) { .hero-stage:before,.hero-content { animation:none!important; } }
       .section-title { color:#f5f6f8; font-family:'Space Grotesk',sans-serif; font-size:1.9rem; font-weight:700; letter-spacing:-.035em; margin:1.8rem 0 .2rem; }
       .section-subtitle { color:#aab2c0; margin-bottom:1.2rem; }
       [data-testid="stVerticalBlockBorderWrapper"] { background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.11); border-radius:22px; box-shadow:0 14px 38px rgba(0,0,0,.19); backdrop-filter:blur(16px); }
@@ -226,14 +248,59 @@ def heading() -> None:
 
 
 def render_shop(products: list[dict]) -> None:
+    slides = [
+        {
+            "kicker": "YOUR LOCAL SPORTS PARTNER · KAMPALA, UGANDA",
+            "title": "PLAY HARD.<br><span>SHOP SMART.</span>",
+            "copy": "Step onto the pitch ready. Discover quality football boots, jerseys and match-day essentials selected for players who bring the energy.",
+            "image": "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1900&q=88",
+            "category": "FOOTBALL · MATCH DAY",
+        },
+        {
+            "kicker": "TRAIN WITH PURPOSE",
+            "title": "BUILT FOR THE<br><span>WORK YOU PUT IN.</span>",
+            "copy": "From warm-ups to the final rep, find practical training wear and gym essentials that keep you comfortable and focused.",
+            "image": "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1900&q=88",
+            "category": "FITNESS · TRAINING",
+        },
+        {
+            "kicker": "BRING YOUR GAME",
+            "title": "EVERY DAY IS<br><span>GAME DAY.</span>",
+            "copy": "Get the gear that brings your team together. Explore sports essentials, accessories and everyday performance picks.",
+            "image": "https://images.unsplash.com/photo-1519861531473-9200262188bf?auto=format&fit=crop&w=1900&q=88",
+            "category": "SPORTS · ESSENTIALS",
+        },
+    ]
+    slide_key = "trinixan_hero_slide"
+    current = st.session_state.get(slide_key, 0)
+    current = current if isinstance(current, int) and 0 <= current < len(slides) else 0
+    slide = slides[current]
     st.markdown(
-        '<section class="hero"><div class="eyebrow">✦ YOUR LOCAL SPORTS PARTNER · KAMPALA, UGANDA</div>'
-        '<h1>Own the game.<br><span>Elevate your performance.</span></h1>'
-        '<p>Premium sportswear, match-day essentials and training gear selected for athletes who show up ready. Discover your next advantage and order directly with us.</p>'
+        f"<section class=\"hero-stage\" style=\"--hero-image:url('{slide['image']}')\">"
+        f'<div class="hero-content"><div class="hero-kicker">✦ {slide["kicker"]}</div>'
+        f'<h1>{slide["title"]}</h1><p>{slide["copy"]}</p>'
         '<div class="hero-actions"><a class="hero-btn primary" href="#shop">Explore the collection&nbsp; ↗</a>'
-        f'<a class="hero-btn secondary" href="{order_url("Hello Trinixan Sports, I would like to make an enquiry.")}">Talk to our team&nbsp; →</a></div></section>',
+        f'<a class="hero-btn secondary" href="{order_url("Hello Trinixan Sports, I would like help choosing sports gear.")}">Order on WhatsApp&nbsp; →</a>'
+        '</div></div></section>',
         unsafe_allow_html=True,
     )
+    st.markdown('<div class="hero-controls">', unsafe_allow_html=True)
+    prev_col, counter_col, next_col = st.columns([1, 3, 1])
+    with prev_col:
+        if st.button("←", key="hero_previous", help="Previous featured collection"):
+            st.session_state[slide_key] = (current - 1) % len(slides)
+            st.rerun()
+    with counter_col:
+        st.markdown(
+            f'<div class="hero-counter"><strong>{current + 1:02d}</strong> / {len(slides):02d}'
+            f'&nbsp;&nbsp;·&nbsp;&nbsp;{slide["category"]}</div>',
+            unsafe_allow_html=True,
+        )
+    with next_col:
+        if st.button("→", key="hero_next", help="Next featured collection"):
+            st.session_state[slide_key] = (current + 1) % len(slides)
+            st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
 
     st.markdown('<div id="shop"></div><div class="section-title">Find your gear</div>', unsafe_allow_html=True)
     categories = ["All gear"] + [category.title() for category in CATEGORIES]
