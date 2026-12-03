@@ -35,14 +35,17 @@ st.markdown(
       [data-testid="stHeader"] { background:rgba(9,11,16,.78); }
       .brand { color:#f5f6f8; font-family:'Space Grotesk',sans-serif; font-size:1.1rem; font-weight:700; letter-spacing:.14em; display:flex; align-items:center; gap:.55rem; }
       .brand span:not(.brand-trophy) { color:var(--accent); }
-      .brand-trophy { display:inline-block; font-size:1.3rem; transform-origin:50% 75%; animation:trophy-float 3.2s ease-in-out infinite; filter:drop-shadow(0 0 9px rgba(242,166,90,.35)); }
-      @keyframes trophy-float { 0%,100% { transform:translateY(0) rotate(-5deg); } 50% { transform:translateY(-6px) rotate(5deg); } }
+      .brand-badge { width:36px; height:36px; display:inline-grid; place-items:center; flex:0 0 36px; border-radius:12px; background:linear-gradient(145deg,rgba(255,224,183,.16),rgba(242,166,90,.055) 58%,rgba(255,255,255,.035)); border:1px solid rgba(242,166,90,.52); box-shadow:0 5px 18px rgba(242,166,90,.13),inset 0 1px 0 rgba(255,255,255,.18); position:relative; overflow:hidden; }
+      .brand-badge:after { content:''; position:absolute; inset:1px; border-radius:10px; border:1px solid rgba(255,255,255,.055); pointer-events:none; }
+      .brand-badge svg { width:21px; height:21px; stroke:#ffd19a; fill:none; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 5px rgba(242,166,90,.35)); }
+      .brand-badge { animation:badge-glow 4s ease-in-out infinite; }
+      @keyframes badge-glow { 0%,100% { box-shadow:0 5px 18px rgba(242,166,90,.13),inset 0 1px 0 rgba(255,255,255,.18); } 50% { box-shadow:0 6px 23px rgba(242,166,90,.24),inset 0 1px 0 rgba(255,255,255,.22); } }
       .hero { isolation:isolate; border:1px solid rgba(255,255,255,.12); border-radius:30px; padding:clamp(2.2rem,7vw,6rem); margin:1.2rem 0 2.8rem;
         background:radial-gradient(circle at 82% 16%,rgba(242,166,90,.13),transparent 28%),radial-gradient(circle at 8% 100%,rgba(76,91,122,.22),transparent 38%),linear-gradient(125deg,rgba(17,20,29,.98),rgba(14,17,25,.96) 58%,rgba(24,28,39,.98));
         box-shadow:0 28px 90px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.09); backdrop-filter:blur(18px); color:#fff; position:relative; overflow:hidden; }
       .hero:before { content:''; position:absolute; inset:0; z-index:-1; opacity:.16; background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.13) 50%,transparent 66%); }
-      .hero:after { content:'🏆'; position:absolute; right:6%; bottom:-.38em; z-index:-1; font-size:clamp(9rem,23vw,19rem); opacity:.105; filter:drop-shadow(0 0 35px rgba(242,166,90,.28)); animation:hero-trophy 6s ease-in-out infinite; pointer-events:none; }
-      @keyframes hero-trophy { 0%,100% { transform:translateY(0) rotate(-4deg); } 50% { transform:translateY(-13px) rotate(3deg); } }
+      .hero:after { content:'TS'; position:absolute; right:5%; bottom:-.28em; z-index:-1; font-family:'Space Grotesk',sans-serif; font-size:clamp(10rem,25vw,21rem); font-weight:700; letter-spacing:-.1em; line-height:1; color:rgba(255,209,154,.045); -webkit-text-stroke:1px rgba(255,209,154,.075); pointer-events:none; }
+      @media (prefers-reduced-motion:no-preference) { .brand-badge { animation:badge-glow 4s ease-in-out infinite; } }
       .eyebrow { display:inline-flex; align-items:center; gap:.55rem; color:#ffd19a; background:rgba(242,166,90,.09); border:1px solid rgba(242,166,90,.25); border-radius:999px; padding:.55rem .9rem; font-weight:700; text-transform:uppercase; letter-spacing:.12em; font-size:.72rem; }
       .hero h1 { font-family:'Space Grotesk',sans-serif; font-size:clamp(2.65rem,6.2vw,5.25rem); font-weight:700; color:#fbfcff; line-height:1.08; margin:1.25rem 0 1.05rem; letter-spacing:-.045em; max-width:850px; text-wrap:balance; }
       .hero h1 span { color:#f4b66f; background:linear-gradient(90deg,#ffe0b7,#f2a65a 60%,#e9c18e); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
@@ -59,10 +62,12 @@ st.markdown(
       [data-testid="stRadio"] label, [data-testid="stSelectbox"] label, [data-testid="stTextInput"] label, [data-testid="stNumberInput"] label { color:#e0e4eb!important; }
       div.stButton > button, div.stFormSubmitButton > button, div.stLinkButton > a { border-radius:999px; font-weight:700; border:1px solid rgba(255,255,255,.16); transition:all .18s ease; }
       div.stButton > button[kind="primary"], div.stFormSubmitButton > button[kind="primary"] { background:linear-gradient(110deg,#ffd19a,#efa454); color:#17120d; border:0; }
-      /* WhatsApp actions: unmistakable high-contrast green against the charcoal store. */
-      [data-testid="stLinkButton"] a, div.stLinkButton > a { background:linear-gradient(135deg,#27d76f,#16b957)!important; color:#06150b!important; border:1px solid rgba(102,255,164,.55)!important; border-radius:999px!important; font-weight:800!important; letter-spacing:.01em; min-height:3rem; box-shadow:0 8px 24px rgba(32,201,104,.18),inset 0 1px 0 rgba(255,255,255,.22)!important; }
-      [data-testid="stLinkButton"] a:hover, div.stLinkButton > a:hover { background:linear-gradient(135deg,#45e987,#20c968)!important; color:#041108!important; transform:translateY(-2px); box-shadow:0 13px 30px rgba(32,201,104,.3)!important; }
-      [data-testid="stLinkButton"] a:focus-visible, div.stLinkButton > a:focus-visible { outline:3px solid #f5f6f8!important; outline-offset:3px; }
+      /* WhatsApp actions: premium emerald, a glass highlight and a restrained lift. */
+      [data-testid="stLinkButton"] a, div.stLinkButton > a { position:relative; overflow:hidden; background:linear-gradient(112deg,#20c875 0%,#13a957 54%,#0d8d49 100%)!important; color:#04150b!important; border:1px solid rgba(124,255,180,.48)!important; border-radius:999px!important; font-weight:800!important; letter-spacing:.015em; min-height:3.05rem; box-shadow:0 7px 22px rgba(18,190,96,.2),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.12)!important; transition:transform .22s ease,box-shadow .22s ease,filter .22s ease!important; }
+      [data-testid="stLinkButton"] a:before, div.stLinkButton > a:before { content:''; position:absolute; inset:1px 1px auto; height:48%; border-radius:999px 999px 55% 55%; background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0)); pointer-events:none; }
+      [data-testid="stLinkButton"] a:hover, div.stLinkButton > a:hover { background:linear-gradient(112deg,#35e58a 0%,#18bf66 54%,#109d52 100%)!important; color:#031109!important; transform:translateY(-2px); filter:saturate(1.08); box-shadow:0 12px 28px rgba(18,190,96,.3),inset 0 1px 0 rgba(255,255,255,.34)!important; }
+      [data-testid="stLinkButton"] a:active, div.stLinkButton > a:active { transform:translateY(0) scale(.99); }
+      [data-testid="stLinkButton"] a:focus-visible, div.stLinkButton > a:focus-visible { outline:2px solid #f5f6f8!important; outline-offset:3px; }
       div.stButton > button:hover, div.stFormSubmitButton > button:hover { transform:translateY(-2px); box-shadow:0 10px 26px rgba(242,166,90,.15); }
       .price { color:#ffc17e; font-size:1.25rem; font-weight:800; }
       .contact-panel { border-radius:22px; padding:1.4rem; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); }
@@ -215,7 +220,7 @@ def delete_image(path: str | None) -> None:
 def heading() -> None:
     left, right = st.columns([4, 1])
     with left:
-        st.markdown('<div class="brand"><span class="brand-trophy">🏆</span> TRINIXAN <span>SPORTS</span></div>', unsafe_allow_html=True)
+        st.markdown('<div class="brand"><span class="brand-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v4.5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 12.5V17M8.5 20h7M10 17h4l1 3H9l1-3Z"/></svg></span> TRINIXAN <span>SPORTS</span></div>', unsafe_allow_html=True)
     with right:
         st.caption("KIRINYA · KAMPALA")
 
@@ -261,7 +266,7 @@ def render_shop(products: list[dict]) -> None:
                             with st.expander("Product details"):
                                 st.write(product["description"])
                         st.link_button(
-                            "🟢 WhatsApp · Order now",
+                            "WhatsApp  ·  Order this item  ↗",
                             order_url(f"Hello, I'm interested in {product['name']} ({format_price(product['price'])})."),
                             type="primary",
                             use_container_width=True,
