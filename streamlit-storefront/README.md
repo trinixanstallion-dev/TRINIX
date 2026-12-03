@@ -1,0 +1,54 @@
+# Trinixan Sports
+
+A Streamlit storefront and product admin for Trinixan Sports in Kampala. Customers browse products and open a pre-filled WhatsApp order. Admins sign in to add, edit, remove, and upload product images.
+
+## Free deployment design
+
+- **App:** Streamlit Community Cloud, deployed from GitHub.
+- **Database and images:** Supabase Postgres and Storage.
+- **Cost:** Both have free tiers. No PHP host or paid compute is required.
+
+Free services have limits: Streamlit apps sleep after 12 hours without traffic and do not guarantee persistence for files written to their local filesystem. Supabase Free includes 500 MB of database space and 1 GB of file storage; projects with very little database activity can pause after a week. The app stores its catalogue and images in Supabase, not on the Streamlit disk. These plans work for a small shop launch, but a busy shop may outgrow them.
+
+## Set up Supabase
+
+1. Create a Supabase project on the Free plan.
+2. Open **SQL Editor**, paste and run `sql/supabase_setup.sql`. This creates the product table, locks direct anonymous table access, creates the public product-image bucket, and adds five example products.
+3. Copy the project URL and the legacy **service_role** API key from Supabase Project Settings / API Keys. It has private server-side access; never commit it or show it to customers.
+
+## Configure the admin
+
+Generate a password hash from a terminal:
+
+```sh
+python3 scripts/hash_password.py
+```
+
+Choose a unique admin password of at least 12 characters. Copy the output hash. The script only prints the salted PBKDF2 hash, not the password.
+
+Create `.streamlit/secrets.toml` based on `.streamlit/secrets.toml.example` and set:
+
+- `supabase.url` and `supabase.service_role_key`
+- `admin.username` and `admin.password_hash`
+- `store.whatsapp_number` in international digits-only format, e.g. `256743923076`
+
+The local secrets file is ignored by Git. Product images are checked as actual JPG/PNG/WebP files, limited to 5 MB, and stored in the Supabase bucket.
+
+## Run locally
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+
+## Deploy free
+
+1. Push this project to a GitHub repository.
+2. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) with GitHub and create an app from that repository. Select `streamlit_app.py` as the app file.
+3. In the deploy dialog's **Secrets** settings, paste the same TOML values from `.streamlit/secrets.toml`. Do not upload or commit the local secrets file.
+4. Deploy. The app will be available on a `streamlit.app` subdomain.
+5. Open **Admin** in the app and sign in with the configured credentials. Delete the example products and add the store's real catalogue.
+
+Streamlit Community Cloud and Supabase both require accounts that you own. I can finish the cloud setup once the GitHub and Supabase projects are connected and the app secrets have been entered in their dashboards; don't send secret keys or passwords in chat.

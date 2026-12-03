@@ -1,0 +1,440 @@
+from __future__ import annotations
+
+import hashlib
+import hmac
+import re
+import uuid
+from io import BytesIO
+from urllib.parse import quote
+
+import requests
+import streamlit as st
+from PIL import Image, UnidentifiedImageError
+
+
+CATEGORIES = ["jerseys", "gym outfits", "balls", "ladders", "football boots", "others"]
+IMAGE_BUCKET = "product-images"
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+
+st.set_page_config(
+    page_title="Trinixan Sports | Kampala",
+    page_icon="🏆",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
+st.markdown(
+    """
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+      :root { --ink:#f5f6f8; --muted:#aab2c0; --accent:#f2a65a; --accent-soft:#ffd19a; --night:#08090b; --wa:#20c968; }
+      html { scroll-behavior:smooth; }
+      .stApp { background:radial-gradient(ellipse at 14% 0%,rgba(80,87,101,.12),transparent 32%),linear-gradient(145deg,#070809 0%,#0b0d10 56%,#111317 100%); color:var(--ink); font-family:'Inter',sans-serif; }
+      .block-container { max-width:1320px; padding-top:1.5rem; padding-bottom:4rem; }
+      [data-testid="stHeader"] { background:rgba(9,11,16,.78); }
+      .brand { color:#f5f6f8; font-family:'Space Grotesk',sans-serif; font-size:1.1rem; font-weight:700; letter-spacing:.14em; display:flex; align-items:center; gap:.55rem; }
+      .brand span:not(.brand-trophy) { color:var(--accent); }
+      .brand-trophy { display:inline-block; font-size:1.3rem; transform-origin:50% 75%; animation:trophy-float 3.2s ease-in-out infinite; filter:drop-shadow(0 0 9px rgba(242,166,90,.35)); }
+      @keyframes trophy-float { 0%,100% { transform:translateY(0) rotate(-5deg); } 50% { transform:translateY(-6px) rotate(5deg); } }
+      .hero { isolation:isolate; border:1px solid rgba(255,255,255,.12); border-radius:30px; padding:clamp(2.2rem,7vw,6rem); margin:1.2rem 0 2.8rem;
+        background:radial-gradient(circle at 82% 16%,rgba(242,166,90,.13),transparent 28%),radial-gradient(circle at 8% 100%,rgba(76,91,122,.22),transparent 38%),linear-gradient(125deg,rgba(17,20,29,.98),rgba(14,17,25,.96) 58%,rgba(24,28,39,.98));
+        box-shadow:0 28px 90px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.09); backdrop-filter:blur(18px); color:#fff; position:relative; overflow:hidden; }
+      .hero:before { content:''; position:absolute; inset:0; z-index:-1; opacity:.16; background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.13) 50%,transparent 66%); }
+      .hero:after { content:'🏆'; position:absolute; right:6%; bottom:-.38em; z-index:-1; font-size:clamp(9rem,23vw,19rem); opacity:.105; filter:drop-shadow(0 0 35px rgba(242,166,90,.28)); animation:hero-trophy 6s ease-in-out infinite; pointer-events:none; }
+      @keyframes hero-trophy { 0%,100% { transform:translateY(0) rotate(-4deg); } 50% { transform:translateY(-13px) rotate(3deg); } }
+      .eyebrow { display:inline-flex; align-items:center; gap:.55rem; color:#ffd19a; background:rgba(242,166,90,.09); border:1px solid rgba(242,166,90,.25); border-radius:999px; padding:.55rem .9rem; font-weight:700; text-transform:uppercase; letter-spacing:.12em; font-size:.72rem; }
+      .hero h1 { font-family:'Space Grotesk',sans-serif; font-size:clamp(2.65rem,6.2vw,5.25rem); font-weight:700; color:#fbfcff; line-height:1.08; margin:1.25rem 0 1.05rem; letter-spacing:-.045em; max-width:850px; text-wrap:balance; }
+      .hero h1 span { color:#f4b66f; background:linear-gradient(90deg,#ffe0b7,#f2a65a 60%,#e9c18e); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+      .hero p { color:#c4cad5; font-family:'Inter',sans-serif; font-size:clamp(1rem,1.5vw,1.12rem); line-height:1.8; max-width:610px; }
+      .hero-actions { display:flex; flex-wrap:wrap; gap:.8rem; margin-top:1.8rem; position:relative; z-index:2; }
+      .hero-btn { display:inline-flex; align-items:center; justify-content:center; padding:.9rem 1.35rem; border-radius:999px; font-family:'Inter',sans-serif; font-size:.94rem; font-weight:700; text-decoration:none!important; transition:all .2s ease; }
+      .hero-btn.primary { background:linear-gradient(110deg,#ffd19a,#efa454); color:#17120d!important; box-shadow:0 10px 30px rgba(242,166,90,.17); }
+      .hero-btn.secondary { color:#f3f4f7!important; background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.19); backdrop-filter:blur(12px); }
+      .hero-btn:hover { transform:translateY(-3px); box-shadow:0 14px 34px rgba(242,166,90,.17); }
+      .section-title { color:#f5f6f8; font-family:'Space Grotesk',sans-serif; font-size:1.9rem; font-weight:700; letter-spacing:-.035em; margin:1.8rem 0 .2rem; }
+      .section-subtitle { color:#aab2c0; margin-bottom:1.2rem; }
+      [data-testid="stVerticalBlockBorderWrapper"] { background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.11); border-radius:22px; box-shadow:0 14px 38px rgba(0,0,0,.19); backdrop-filter:blur(16px); }
+      [data-testid="stMarkdownContainer"] p, [data-testid="stCaptionContainer"] { color:#c0c6d1; }
+      [data-testid="stRadio"] label, [data-testid="stSelectbox"] label, [data-testid="stTextInput"] label, [data-testid="stNumberInput"] label { color:#e0e4eb!important; }
+      div.stButton > button, div.stFormSubmitButton > button, div.stLinkButton > a { border-radius:999px; font-weight:700; border:1px solid rgba(255,255,255,.16); transition:all .18s ease; }
+      div.stButton > button[kind="primary"], div.stFormSubmitButton > button[kind="primary"] { background:linear-gradient(110deg,#ffd19a,#efa454); color:#17120d; border:0; }
+      /* WhatsApp actions: unmistakable high-contrast green against the charcoal store. */
+      [data-testid="stLinkButton"] a, div.stLinkButton > a { background:linear-gradient(135deg,#27d76f,#16b957)!important; color:#06150b!important; border:1px solid rgba(102,255,164,.55)!important; border-radius:999px!important; font-weight:800!important; letter-spacing:.01em; min-height:3rem; box-shadow:0 8px 24px rgba(32,201,104,.18),inset 0 1px 0 rgba(255,255,255,.22)!important; }
+      [data-testid="stLinkButton"] a:hover, div.stLinkButton > a:hover { background:linear-gradient(135deg,#45e987,#20c968)!important; color:#041108!important; transform:translateY(-2px); box-shadow:0 13px 30px rgba(32,201,104,.3)!important; }
+      [data-testid="stLinkButton"] a:focus-visible, div.stLinkButton > a:focus-visible { outline:3px solid #f5f6f8!important; outline-offset:3px; }
+      div.stButton > button:hover, div.stFormSubmitButton > button:hover { transform:translateY(-2px); box-shadow:0 10px 26px rgba(242,166,90,.15); }
+      .price { color:#ffc17e; font-size:1.25rem; font-weight:800; }
+      .contact-panel { border-radius:22px; padding:1.4rem; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); }
+      [data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea, [data-testid="stNumberInput"] input { background:rgba(5,7,11,.68); color:#f5f6f8; border:1px solid rgba(255,255,255,.17); border-radius:12px; }
+      [data-testid="stExpander"] { border:1px solid rgba(255,255,255,.14); border-radius:16px; }
+      .footer { text-align:center; color:#929baa; padding:2rem 0 0; font-size:.9rem; }
+      @media (max-width:700px) { .block-container { padding-top:.8rem; } .hero { border-radius:23px; padding:2rem 1.4rem; } .hero-actions { align-items:stretch; } .hero-btn { width:100%; } .hero:after { right:-2%; opacity:.07; } }
+      @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; scroll-behavior:auto!important; } }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+def setting(section: str, key: str, default: str = "") -> str:
+    try:
+        value = st.secrets[section][key]
+        return str(value).strip()
+    except Exception:
+        # Streamlit raises StreamlitSecretNotFoundError when no secrets file exists.
+        # Treat missing or malformed local secrets as an unset optional setting.
+        return default
+
+
+@st.cache_resource(show_spinner=False)
+def supabase_client():
+    url = setting("supabase", "url")
+    service_key = setting("supabase", "service_role_key")
+    if not url or not service_key:
+        raise RuntimeError("Add the Supabase URL and service role key in Streamlit secrets.")
+    return SupabaseAPI(url.rstrip("/"), service_key)
+
+
+class SupabaseAPI:
+    """Small server-side client for the Supabase PostgREST and Storage APIs."""
+
+    def __init__(self, url: str, secret_key: str):
+        self.url = url
+        self.headers = {"apikey": secret_key, "Authorization": f"Bearer {secret_key}"}
+
+    def request(self, method: str, path: str, **kwargs):
+        response = requests.request(
+            method,
+            f"{self.url}{path}",
+            headers={**self.headers, **kwargs.pop("headers", {})},
+            timeout=20,
+            **kwargs,
+        )
+        response.raise_for_status()
+        return response
+
+    def list_products(self) -> list[dict]:
+        response = self.request("GET", "/rest/v1/products", params={"select": "*", "order": "created_at.desc"})
+        return response.json() or []
+
+    def insert_product(self, values: dict) -> None:
+        self.request("POST", "/rest/v1/products", json=values, headers={"Prefer": "return=minimal"})
+
+    def update_product(self, product_id: int, values: dict) -> None:
+        self.request(
+            "PATCH",
+            "/rest/v1/products",
+            params={"id": f"eq.{product_id}"},
+            json=values,
+            headers={"Prefer": "return=minimal"},
+        )
+
+    def delete_product(self, product_id: int) -> None:
+        self.request(
+            "DELETE",
+            "/rest/v1/products",
+            params={"id": f"eq.{product_id}"},
+            headers={"Prefer": "return=minimal"},
+        )
+
+    def upload_image(self, path: str, data: bytes, content_type: str) -> None:
+        self.request(
+            "POST",
+            f"/storage/v1/object/{IMAGE_BUCKET}/{quote(path, safe='/')}",
+            data=data,
+            headers={"Content-Type": content_type, "cache-control": "3600", "x-upsert": "false"},
+        )
+
+    def public_image_url(self, path: str) -> str:
+        return f"{self.url}/storage/v1/object/public/{IMAGE_BUCKET}/{quote(path, safe='/')}"
+
+    def delete_image(self, path: str) -> None:
+        self.request("DELETE", f"/storage/v1/object/{IMAGE_BUCKET}", json={"prefixes": [path]})
+
+
+def load_products() -> list[dict]:
+    return supabase_client().list_products()
+
+
+def format_price(value: object) -> str:
+    return f"UGX {float(value or 0):,.0f}"
+
+
+def order_url(message: str) -> str:
+    number = re.sub(r"\D", "", setting("store", "whatsapp_number", "256743923076"))
+    return f"https://wa.me/{number}?text={quote(message)}"
+
+
+def validate_password(password: str, encoded: str) -> bool:
+    try:
+        salt, expected = encoded.split(":", 1)
+        candidate = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), 600_000).hex()
+        return hmac.compare_digest(candidate, expected)
+    except (ValueError, TypeError):
+        return False
+
+
+def store_uploaded_image(uploaded_file) -> str:
+    if uploaded_file is None:
+        return ""
+    data = uploaded_file.getvalue()
+    content_type = uploaded_file.type or ""
+    if len(data) > MAX_IMAGE_BYTES:
+        raise ValueError("Choose an image smaller than 5 MB.")
+    if content_type not in IMAGE_TYPES:
+        raise ValueError("Use a JPG, PNG, or WebP image.")
+    try:
+        image = Image.open(BytesIO(data))
+        actual_type = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}.get(image.format or "")
+        if actual_type != content_type:
+            raise ValueError("The file contents do not match the selected image type.")
+        image.verify()
+    except ValueError:
+        raise
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
+        raise ValueError("That file is not a valid image.") from error
+
+    path = f"{uuid.uuid4().hex}{IMAGE_TYPES[content_type]}"
+    client = supabase_client()
+    client.upload_image(path, data, content_type)
+    return path
+
+
+def public_image_url(path: str | None) -> str:
+    if not path:
+        return ""
+    return supabase_client().public_image_url(path)
+
+
+def delete_image(path: str | None) -> None:
+    if path:
+        supabase_client().delete_image(path)
+
+
+def heading() -> None:
+    left, right = st.columns([4, 1])
+    with left:
+        st.markdown('<div class="brand"><span class="brand-trophy">🏆</span> TRINIXAN <span>SPORTS</span></div>', unsafe_allow_html=True)
+    with right:
+        st.caption("KIRINYA · KAMPALA")
+
+
+def render_shop(products: list[dict]) -> None:
+    st.markdown(
+        '<section class="hero"><div class="eyebrow">✦ YOUR LOCAL SPORTS PARTNER · KAMPALA, UGANDA</div>'
+        '<h1>Own the game.<br><span>Elevate your performance.</span></h1>'
+        '<p>Premium sportswear, match-day essentials and training gear selected for athletes who show up ready. Discover your next advantage and order directly with us.</p>'
+        '<div class="hero-actions"><a class="hero-btn primary" href="#shop">Explore the collection&nbsp; ↗</a>'
+        f'<a class="hero-btn secondary" href="{order_url("Hello Trinixan Sports, I would like to make an enquiry.")}">Talk to our team&nbsp; →</a></div></section>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown('<div id="shop"></div><div class="section-title">Find your gear</div>', unsafe_allow_html=True)
+    categories = ["All gear"] + [category.title() for category in CATEGORIES]
+    selected_category = st.radio("Shop by category", categories, horizontal=True, label_visibility="collapsed")
+    if selected_category != "All gear":
+        products = [product for product in products if product["category"] == selected_category.lower()]
+
+    st.markdown('<div class="section-subtitle">Fresh picks for training, match day and everything in between.</div>', unsafe_allow_html=True)
+    if not products:
+        st.info("No products in this category yet. Check back soon or message us on WhatsApp.")
+    else:
+        for start in range(0, len(products), 3):
+            columns = st.columns(3, gap="large")
+            for column, product in zip(columns, products[start : start + 3]):
+                with column:
+                    with st.container(border=True):
+                        image_url = public_image_url(product.get("image_path"))
+                        if image_url:
+                            st.image(image_url, use_container_width=True)
+                        else:
+                            st.markdown(
+                                '<div style="height:170px;display:grid;place-items:center;border-radius:12px;'
+                                'background:linear-gradient(135deg,#171b35,#393451);font-size:5rem">⚽</div>',
+                                unsafe_allow_html=True,
+                            )
+                        st.caption(product["category"].title())
+                        st.subheader(product["name"])
+                        st.markdown(f'<div class="price">{format_price(product["price"])}</div>', unsafe_allow_html=True)
+                        if product.get("description"):
+                            with st.expander("Product details"):
+                                st.write(product["description"])
+                        st.link_button(
+                            "🟢 WhatsApp · Order now",
+                            order_url(f"Hello, I'm interested in {product['name']} ({format_price(product['price'])})."),
+                            type="primary",
+                            use_container_width=True,
+                        )
+
+    st.markdown('<div class="section-title">Visit or message us</div>', unsafe_allow_html=True)
+    contact, inquiry = st.columns([1, 1.15], gap="large")
+    with contact:
+        with st.container(border=True):
+            st.subheader("Trinixan Sports")
+            st.write("📍 Kirinya Namboole, Kampala, Uganda")
+            contact_number = re.sub(r"\D", "", setting("store", "whatsapp_number", "256743923076"))
+            st.write(f"📞 +{contact_number}" if contact_number else "📞 Contact us on WhatsApp")
+            st.write("🕘 Mon–Sat: 9:00 AM–7:00 PM · Sun: 10:00 AM–4:00 PM")
+            st.link_button("Chat with us on WhatsApp", order_url("Hello, I'd like to ask about your sports gear."), type="primary")
+    with inquiry:
+        with st.container(border=True):
+            st.subheader("Send an enquiry")
+            st.caption("We’ll open WhatsApp with your message ready to send.")
+            with st.form("inquiry_form"):
+                name = st.text_input("Your name")
+                email = st.text_input("Email address")
+                message = st.text_area("How can we help?")
+                submitted = st.form_submit_button("Continue to WhatsApp", type="primary", use_container_width=True)
+            if submitted:
+                if not name.strip() or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email.strip()) or not message.strip():
+                    st.error("Add your name, a valid email address and a message.")
+                else:
+                    inquiry_text = f"Hello, my name is {name.strip()}. My email is {email.strip()}. {message.strip()}"
+                    st.link_button("Open your WhatsApp message", order_url(inquiry_text), type="primary")
+
+
+def save_product(product_id: int | None, name: str, category: str, price: float, description: str, uploaded_image) -> None:
+    if not name.strip() or category not in CATEGORIES or price <= 0:
+        raise ValueError("Enter a product name, choose a category, and use a price greater than zero.")
+    if len(description) > 5000:
+        raise ValueError("Keep descriptions under 5,000 characters.")
+
+    client = supabase_client()
+    new_path = store_uploaded_image(uploaded_image)
+    values = {
+        "name": name.strip(),
+        "category": category,
+        "price": price,
+        "description": description.strip(),
+    }
+    if new_path:
+        values["image_path"] = new_path
+    old_image_path = None
+    if product_id is not None:
+        old = next((item for item in load_products() if item["id"] == product_id), {})
+        old_image_path = old.get("image_path")
+
+    try:
+        if product_id is None:
+            client.insert_product(values)
+        else:
+            client.update_product(product_id, values)
+    except Exception:
+        if new_path:
+            try:
+                delete_image(new_path)
+            except Exception:
+                pass
+        raise
+
+    # The database update has succeeded. A cleanup failure must never delete
+    # the newly referenced image or make a successful save look unsuccessful.
+    if new_path and old_image_path:
+        try:
+            delete_image(old_image_path)
+        except Exception:
+            st.warning("Product updated, but its previous image could not be removed from storage.")
+
+
+def render_admin(products: list[dict]) -> None:
+    st.markdown('<div class="section-title">Store admin</div>', unsafe_allow_html=True)
+    if not st.session_state.get("admin_authenticated"):
+        username_config = setting("admin", "username")
+        password_hash = setting("admin", "password_hash")
+        if not username_config or not password_hash:
+            st.info("Admin access is not configured yet. Add an admin username and password hash to Streamlit secrets.")
+            return
+        with st.form("admin_login", clear_on_submit=True):
+            username = st.text_input("Username")
+            password = st.text_input("Password", type="password")
+            submitted = st.form_submit_button("Sign in", type="primary")
+        if submitted:
+            if hmac.compare_digest(username, username_config) and validate_password(password, password_hash):
+                st.session_state["admin_authenticated"] = True
+                st.rerun()
+            st.error("The username or password is incorrect.")
+        return
+
+    top_left, top_right = st.columns([5, 1])
+    with top_left:
+        st.caption("Manage the products shown in your public store.")
+    with top_right:
+        if st.button("Sign out"):
+            st.session_state.pop("admin_authenticated", None)
+            st.rerun()
+
+    with st.expander("Add a product", expanded=not products):
+        with st.form("add_product", clear_on_submit=True):
+            name = st.text_input("Product name", max_chars=255)
+            category = st.selectbox("Category", CATEGORIES)
+            price = st.number_input("Price (UGX)", min_value=1.0, step=1000.0)
+            description = st.text_area("Description", max_chars=5000)
+            image = st.file_uploader("Product image (JPG, PNG or WebP; max 5 MB)", type=["jpg", "jpeg", "png", "webp"])
+            submitted = st.form_submit_button("Add product", type="primary")
+        if submitted:
+            try:
+                save_product(None, name, category, price, description, image)
+                st.success("Product added.")
+                st.rerun()
+            except ValueError as error:
+                st.error(str(error))
+            except Exception:
+                st.error("The product could not be saved. Check your Supabase configuration and try again.")
+
+    if not products:
+        st.info("Your catalogue is empty. Add your first product above.")
+        return
+
+    st.markdown('<div class="section-title">Current products</div>', unsafe_allow_html=True)
+    for product in products:
+        with st.expander(f"{product['name']} · {format_price(product['price'])}"):
+            with st.form(f"edit_product_{product['id']}"):
+                name = st.text_input("Name", value=product["name"], max_chars=255)
+                category = st.selectbox("Category", CATEGORIES, index=CATEGORIES.index(product["category"]))
+                price = st.number_input("Price (UGX)", min_value=1.0, value=float(product["price"]), step=1000.0)
+                description = st.text_area("Description", value=product.get("description") or "", max_chars=5000)
+                image = st.file_uploader("Replace image", type=["jpg", "jpeg", "png", "webp"], key=f"image_{product['id']}")
+                save = st.form_submit_button("Save changes", type="primary")
+            if save:
+                try:
+                    save_product(product["id"], name, category, price, description, image)
+                    st.success("Product updated.")
+                    st.rerun()
+                except ValueError as error:
+                    st.error(str(error))
+                except Exception:
+                    st.error("The product could not be updated. Check your Supabase configuration and try again.")
+            confirm_delete = st.checkbox("I confirm that I want to permanently delete this product.", key=f"confirm_delete_{product['id']}")
+            if st.button("Delete product", key=f"delete_{product['id']}", disabled=not confirm_delete):
+                try:
+                    supabase_client().delete_product(product["id"])
+                    delete_image(product.get("image_path"))
+                    st.success("Product deleted.")
+                    st.rerun()
+                except Exception:
+                    st.error("The product could not be deleted. Try again.")
+
+
+def main() -> None:
+    heading()
+    page = st.radio("Choose a page", ["Shop", "Admin"], horizontal=True, label_visibility="collapsed")
+    try:
+        products = load_products()
+    except Exception as error:
+        st.error("The store database is not connected yet. Finish the Supabase setup in README.md, then reload this page.")
+        st.caption("Required secrets: Supabase project URL and service role key in .streamlit/secrets.toml.")
+        return
+
+    if page == "Shop":
+        render_shop(products)
+    else:
+        render_admin(products)
+    st.markdown(
+        f'<div class="footer">© {__import__("datetime").datetime.now().year} Trinixan Sports · '
+        "Orders and enquiries are completed with our team on WhatsApp.</div>",
+        unsafe_allow_html=True,
+    )
+
+
+main()
