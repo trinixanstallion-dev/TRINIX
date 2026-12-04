@@ -103,6 +103,28 @@ st.markdown(
       .footer { text-align:center; color:#929baa; padding:2rem 0 0; font-size:.9rem; }
       @media (max-width:700px) { .block-container { padding-top:.8rem; } .hero { border-radius:23px; padding:2rem 1.4rem; } .hero-actions { align-items:stretch; } .hero-btn { width:100%; } .hero:after { right:-2%; opacity:.07; } }
       @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; scroll-behavior:auto!important; } }
+      /* Automatic three-slide hero: CSS animation keeps rotation smooth without rerunning Streamlit. */
+      .hero-stage { position:relative; display:block; isolation:isolate; min-height:clamp(390px,42vw,500px); padding:0; margin:1.2rem 0 .7rem; overflow:hidden; border:1px solid rgba(255,255,255,.16); border-radius:30px; background:#10131a; box-shadow:0 28px 85px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12); }
+      .hero-stage:before,.hero-stage:after { content:none; }
+      .hero-slide { position:absolute; inset:0; display:flex; align-items:center; padding:clamp(2rem,5.4vw,4.7rem); opacity:0; pointer-events:none; animation:trinixan-hero-cycle 21s infinite both; animation-delay:var(--hero-delay,0s); }
+      .hero-slide:before { content:''; position:absolute; inset:0; z-index:0; background-image:var(--hero-image); background-size:cover; background-position:center 42%; transform:scale(1.025); animation:hero-drift 18s ease-in-out infinite alternate; }
+      .hero-slide:after { content:''; position:absolute; inset:0; z-index:0; background:linear-gradient(90deg,rgba(5,7,12,.96) 0%,rgba(5,7,12,.84) 38%,rgba(5,7,12,.34) 72%,rgba(5,7,12,.16) 100%),linear-gradient(0deg,rgba(5,7,12,.42),transparent 48%); }
+      .hero-slide.is-selected { opacity:1; }
+      .hero-content { position:relative; z-index:1; width:100%; max-width:690px; animation:hero-enter .65s cubic-bezier(.2,.75,.25,1) both; }
+      .hero-progress { position:absolute; z-index:3; left:clamp(1.2rem,5.4vw,4.7rem); right:clamp(1.2rem,5.4vw,4.7rem); bottom:1.35rem; display:flex; gap:.55rem; }
+      .hero-progress-segment { display:block; position:relative; flex:1; height:4px; overflow:hidden; border-radius:999px; background:rgba(255,255,255,.3); }
+      .hero-progress-segment:after { content:''; position:absolute; inset:0 auto 0 0; width:0; border-radius:inherit; background:linear-gradient(90deg,#ffd19a,#f47c20); animation:trinixan-hero-progress 21s linear infinite both; animation-delay:var(--hero-delay,0s); }
+      .hero-auto-label { text-align:center; color:#aeb6c4; font-size:.68rem; font-weight:800; letter-spacing:.13em; padding:.55rem .2rem; }
+      .hero-stage:hover .hero-slide,.hero-stage:focus-within .hero-slide,.hero-stage:hover .hero-progress-segment:after { animation-play-state:paused; }
+      @keyframes trinixan-hero-cycle { 0%,28% { opacity:1; } 33%,100% { opacity:0; } }
+      @keyframes trinixan-hero-progress { 0% { width:0; } 28% { width:100%; } 33%,100% { width:0; } }
+      .trust-strip { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.85rem; margin:1.15rem 0 2.1rem; }
+      .trust-tile { display:flex; align-items:center; gap:.85rem; min-height:86px; padding:1rem 1.1rem; border:1px solid rgba(255,255,255,.11); border-radius:19px; background:linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.025)); box-shadow:0 12px 30px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.07); backdrop-filter:blur(14px); }
+      .trust-icon { display:grid; place-items:center; flex:0 0 42px; width:42px; height:42px; border-radius:14px; background:rgba(242,166,90,.12); border:1px solid rgba(242,166,90,.23); font-size:1.25rem; }
+      .trust-tile strong { display:block; color:#f5f6f8; font-size:.76rem; letter-spacing:.055em; }
+      .trust-tile small { display:block; margin-top:.22rem; color:#aab2c0; font-size:.74rem; line-height:1.45; }
+      @media (max-width:700px) { .hero-stage { min-height:440px; border-radius:22px; } .hero-slide { padding:1.8rem 1.35rem 3.5rem; } .hero-slide:after { background:linear-gradient(90deg,rgba(5,7,12,.95),rgba(5,7,12,.62)),linear-gradient(0deg,rgba(5,7,12,.5),transparent); } .hero-progress { left:1.35rem; right:1.35rem; bottom:1rem; } .trust-strip { grid-template-columns:1fr; gap:.65rem; } .trust-tile { min-height:72px; } }
+      @media (prefers-reduced-motion:reduce) { .hero-slide,.hero-progress-segment:after { animation:none!important; } .hero-slide { opacity:0!important; } .hero-slide.is-selected { opacity:1!important; } .hero-slide:before { animation:none!important; } }
     </style>
     """,
     unsafe_allow_html=True,
@@ -280,28 +302,58 @@ def render_hero() -> None:
     slide_key = "trinixan_hero_slide"
     current = st.session_state.get(slide_key, 0)
     current = current if isinstance(current, int) and 0 <= current < len(slides) else 0
-    slide = slides[current]
+
+    slide_markup = []
+    progress_markup = []
+    for index, slide in enumerate(slides):
+        # Start the chosen slide at the beginning of its seven-second slot.
+        delay = -((current - index) % len(slides)) * 7
+        selected = " is-selected" if index == current else ""
+        slide_markup.append(
+            f'<article class="hero-slide{selected}" '
+            f"style=\"--hero-image:url('{slide['image']}');--hero-delay:{delay}s\">"
+            f'<div class="hero-content"><div class="hero-kicker">✦ {slide["kicker"]}</div>'
+            f'<h1>{slide["title"]}</h1><p>{slide["copy"]}</p></div></article>'
+        )
+        progress_markup.append(
+            f'<span class="hero-progress-segment" style="--hero-delay:{delay}s" '
+            f'aria-label="Slide {index + 1}"></span>'
+        )
+
     st.markdown(
-        f"<section class=\"hero-stage\" style=\"--hero-image:url('{slide['image']}')\">"
-        f'<div class="hero-content"><div class="hero-kicker">✦ {slide["kicker"]}</div>'
-        f'<h1>{slide["title"]}</h1><p>{slide["copy"]}</p>'
-        '<div class="hero-actions"><span class="hero-btn primary">PERFORMANCE STARTS HERE&nbsp; ↗</span>'
-        '</div></div></section>',
+        '<section class="hero-stage" aria-label="Featured sports collections">'
+        + "".join(slide_markup)
+        + '<div class="hero-progress" aria-hidden="true">'
+        + "".join(progress_markup)
+        + '</div></section>',
         unsafe_allow_html=True,
     )
-    prev_col, counter_col, next_col = st.columns([1, 3, 1])
+
+    cta_shop, cta_whatsapp = st.columns([1, 1], gap="small")
+    with cta_shop:
+        st.button(
+            "Explore the shop  ↗",
+            key="hero_explore_shop",
+            type="primary",
+            use_container_width=True,
+            on_click=navigate_to_shop,
+        )
+    with cta_whatsapp:
+        st.link_button(
+            "Talk to our team on WhatsApp",
+            order_url("Hello Trinixan Sports, please help me choose sports gear."),
+            use_container_width=True,
+        )
+
+    prev_col, label_col, next_col = st.columns([1, 3, 1])
     with prev_col:
-        if st.button("←", key="hero_previous", help="Previous featured collection"):
+        if st.button("←", key="hero_previous", help="Previous featured collection", use_container_width=True):
             st.session_state[slide_key] = (current - 1) % len(slides)
             st.rerun()
-    with counter_col:
-        st.markdown(
-            f'<div class="hero-counter"><strong>{current + 1:02d}</strong> / {len(slides):02d}'
-            f'&nbsp;&nbsp;·&nbsp;&nbsp;{slide["category"]}</div>',
-            unsafe_allow_html=True,
-        )
+    with label_col:
+        st.markdown('<div class="hero-auto-label">AUTOPLAY · 7 SECOND ROTATION · HOVER TO PAUSE</div>', unsafe_allow_html=True)
     with next_col:
-        if st.button("→", key="hero_next", help="Next featured collection"):
+        if st.button("→", key="hero_next", help="Next featured collection", use_container_width=True):
             st.session_state[slide_key] = (current + 1) % len(slides)
             st.rerun()
 
@@ -339,8 +391,24 @@ def render_product_grid(products: list[dict], key_prefix: str = "catalogue") -> 
                     )
 
 
+def navigate_to_shop(category: str | None = None) -> None:
+    """Switch to the Shop page before Streamlit recreates its navigation widget."""
+    st.session_state["main_navigation"] = "Shop"
+    if category is not None:
+        st.session_state["shop_category"] = category.lower()
+        st.session_state["shop_category_radio"] = category
+
+
 def render_home(products: list[dict]) -> None:
     render_hero()
+    st.markdown(
+        '<div class="trust-strip">'
+        '<div class="trust-tile"><span class="trust-icon">⚡</span><div><strong>SPORTS-FIRST PICKS</strong><small>Gear for training, match day and everyday play.</small></div></div>'
+        '<div class="trust-tile"><span class="trust-icon">💬</span><div><strong>EASY WHATSAPP ORDERS</strong><small>Ask questions and order directly with our team.</small></div></div>'
+        '<div class="trust-tile"><span class="trust-icon">📍</span><div><strong>KAMPALA-BASED SUPPORT</strong><small>Local help when choosing your sports essentials.</small></div></div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
     st.markdown('<div class="section-title">Shop by category</div>', unsafe_allow_html=True)
     st.markdown('<div class="section-subtitle">Find the right gear without digging through the whole store.</div>', unsafe_allow_html=True)
     category_details = [
@@ -356,18 +424,23 @@ def render_home(products: list[dict]) -> None:
         with rows[index % 3]:
             with st.container(border=True):
                 st.markdown(f'<div style="font-size:2rem">{emoji}</div><div style="font-weight:800;color:#fff">{title}</div><div style="font-size:.82rem;color:#aab2c0">{description}</div>', unsafe_allow_html=True)
-                if st.button("Explore category ↗", key=f"home_category_{index}", use_container_width=True):
-                    st.session_state["shop_category"] = title.lower()
-                    st.session_state["shop_category_radio"] = title
-                    st.session_state["main_navigation"] = "Shop"
-                    st.rerun()
+                st.button(
+                    "Explore category ↗",
+                    key=f"home_category_{index}",
+                    use_container_width=True,
+                    on_click=navigate_to_shop,
+                    args=(title,),
+                )
 
     st.markdown('<div class="section-title">Featured gear</div>', unsafe_allow_html=True)
     st.markdown('<div class="section-subtitle">A quick look at what is available in the store.</div>', unsafe_allow_html=True)
     render_product_grid(products[:3], "home")
-    if st.button("Explore the full shop  →", type="primary", use_container_width=False):
-        st.session_state["main_navigation"] = "Shop"
-        st.rerun()
+    st.button(
+        "Explore the full shop  →",
+        type="primary",
+        use_container_width=False,
+        on_click=navigate_to_shop,
+    )
 
     st.markdown(
         '<div class="contact-panel"><div class="section-title" style="margin-top:0">Ready to gear up?</div>'
@@ -447,9 +520,7 @@ def render_about() -> None:
                 st.write(copy)
     st.markdown("**Our promise**")
     st.write("We aim to make finding sports essentials straightforward, welcoming and convenient — whether you are preparing for match day, training or supporting your team.")
-    if st.button("Explore our collection  →", type="primary"):
-        st.session_state["main_navigation"] = "Shop"
-        st.rerun()
+    st.button("Explore our collection  →", type="primary", on_click=navigate_to_shop)
 
 
 def render_support() -> None:
