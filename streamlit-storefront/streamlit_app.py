@@ -103,6 +103,50 @@ st.markdown(
       .footer { text-align:center; color:#929baa; padding:2rem 0 0; font-size:.9rem; }
       @media (max-width:700px) { .block-container { padding-top:.8rem; } .hero { border-radius:23px; padding:2rem 1.4rem; } .hero-actions { align-items:stretch; } .hero-btn { width:100%; } .hero:after { right:-2%; opacity:.07; } }
       @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; scroll-behavior:auto!important; } }
+      /* High-contrast, theme-independent controls for every customer-facing action. */
+      div[data-testid="stButton"] > button,
+      div[data-testid="stFormSubmitButton"] > button,
+      button[data-testid="stBaseButton-secondary"],
+      button[data-testid="stBaseButton-primary"] {
+        display:inline-flex!important; align-items:center!important; justify-content:center!important;
+        min-height:2.85rem!important; padding:.72rem 1.2rem!important;
+        border-radius:999px!important; font-weight:800!important; font-size:.92rem!important;
+        line-height:1.25!important; letter-spacing:.01em!important; opacity:1!important;
+        visibility:visible!important; text-shadow:none!important;
+        transition:transform .18s ease,box-shadow .18s ease,background .18s ease!important;
+      }
+      div[data-testid="stButton"] > button:not([kind="primary"]),
+      div[data-testid="stFormSubmitButton"] > button:not([kind="primary"]),
+      button[data-testid="stBaseButton-secondary"] {
+        color:#f8fafc!important;
+        -webkit-text-fill-color:#f8fafc!important;
+        background:linear-gradient(135deg,#303846 0%,#202733 100%)!important;
+        border:1px solid rgba(255,255,255,.24)!important;
+        box-shadow:0 5px 16px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.08)!important;
+      }
+      div[data-testid="stButton"] > button[kind="primary"],
+      div[data-testid="stFormSubmitButton"] > button[kind="primary"],
+      button[data-testid="stBaseButton-primary"] {
+        color:#17120d!important;
+        -webkit-text-fill-color:#17120d!important;
+        background:linear-gradient(110deg,#ffd19a 0%,#f47c20 100%)!important;
+        border:1px solid rgba(255,209,154,.75)!important;
+        box-shadow:0 8px 22px rgba(244,124,32,.24),inset 0 1px 0 rgba(255,255,255,.45)!important;
+      }
+      div[data-testid="stButton"] > button p,
+      div[data-testid="stFormSubmitButton"] > button p,
+      button[data-testid^="stBaseButton-"] p { color:inherit!important; -webkit-text-fill-color:inherit!important; font-weight:800!important; }
+      div[data-testid="stButton"] > button:hover,
+      div[data-testid="stFormSubmitButton"] > button:hover { transform:translateY(-2px)!important; filter:brightness(1.08)!important; }
+      div[data-testid="stButton"] > button:focus-visible,
+      div[data-testid="stFormSubmitButton"] > button:focus-visible { outline:3px solid #fff!important; outline-offset:3px!important; }
+      div[data-testid="stButton"] > button:disabled,
+      div[data-testid="stFormSubmitButton"] > button:disabled { opacity:.48!important; cursor:not-allowed!important; }
+      [data-testid="stLinkButton"] a, div.stLinkButton > a {
+        display:inline-flex!important; align-items:center!important; justify-content:center!important;
+        color:#03150b!important; -webkit-text-fill-color:#03150b!important;
+        font-weight:850!important; opacity:1!important; visibility:visible!important;
+      }
       /* Automatic three-slide hero: CSS animation keeps rotation smooth without rerunning Streamlit. */
       .hero-stage { position:relative; display:block; isolation:isolate; min-height:clamp(390px,42vw,500px); padding:0; margin:1.2rem 0 .7rem; overflow:hidden; border:1px solid rgba(255,255,255,.16); border-radius:30px; background:#10131a; box-shadow:0 28px 85px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12); }
       .hero-stage:before,.hero-stage:after { content:none; }
