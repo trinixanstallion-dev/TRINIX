@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import re
+import time
 import uuid
 from io import BytesIO
 from urllib.parse import quote
@@ -215,12 +216,46 @@ st.markdown(
 
 def setting(section: str, key: str, default: str = "") -> str:
     try:
-        value = st.secrets[section][key]
+        values = st.secrets
+        for part in section.split("."):
+            values = values[part]
+        value = values[key]
         return str(value).strip()
     except Exception:
         # Streamlit raises StreamlitSecretNotFoundError when no secrets file exists.
         # Treat missing or malformed local secrets as an unset optional setting.
         return default
+
+
+def google_auth_configured() -> bool:
+    """Return true only when the complete Google OIDC configuration is present."""
+    return all(setting("auth", key) for key in ("redirect_uri", "cookie_secret")) and all(setting("auth.google", key) for key in ("client_id", "client_secret", "server_metadata_url"))
+
+
+def google_user() -> dict:
+    """Return the authenticated OIDC claims without trusting user-editable metadata."""
+    if not google_auth_configured():
+        return {}
+    try:
+        user = st.user
+        if not user.is_logged_in:
+            return {}
+        return user.to_dict()
+    except Exception:
+        return {}
+
+
+def google_admin_authenticated() -> bool:
+    claims = google_user()
+    email = str(claims.get("email", "")).strip().casefold()
+    verified = claims.get("email_verified") is True
+    # Streamlit exposes the OIDC claims but does not itself enforce exp/iat.
+    try:
+        token_is_current = float(claims.get("exp", 0)) > time.time() and float(claims.get("iat", 0)) <= time.time() + 60
+    except (TypeError, ValueError):
+        token_is_current = False
+    allowed_admin = setting("admin", "google_admin_email", "trinixanstallion@gmail.com").casefold()
+    return bool(verified and token_is_current and email and hmac.compare_digest(email, allowed_admin))
 
 
 @st.cache_resource(show_spinner=False)
@@ -399,10 +434,22 @@ def navigate_to_cart() -> None:
 
 
 def heading() -> None:
-    left, right = st.columns([4, 1])
+    left, account, cart = st.columns([3.1, 1.5, 1])
     with left:
         st.markdown('<div class="brand"><span class="brand-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v4.5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 12.5V17M8.5 20h7M10 17h4l1 3H9l1-3Z"/></svg></span> TRINIXAN <span>SPORTS</span></div>', unsafe_allow_html=True)
-    with right:
+    with account:
+        if google_auth_configured():
+            claims = google_user()
+            if claims:
+                display_name = str(claims.get("name") or claims.get("email") or "Account")
+                st.caption(f"👋 {display_name[:22]}")
+                if st.button("Sign out", key="google_sign_out", use_container_width=True):
+                    st.logout()
+            elif st.button("🔐 Sign in with Google", key="google_sign_in", use_container_width=True):
+                st.login("google")
+        else:
+            st.caption("Google sign-in coming soon")
+    with cart:
         quantity, _ = cart_totals()
         if st.button(f"🛒 Cart · {quantity}", key="header_cart_button", use_container_width=True):
             navigate_to_cart()
@@ -873,7 +920,12 @@ def save_product(product_id: int | None, name: str, category: str, price: float,
 
 def render_admin(products: list[dict]) -> None:
     st.markdown('<div class="section-title">Store admin</div>', unsafe_allow_html=True)
-    if not st.session_state.get("admin_authenticated"):
+    google_admin = google_admin_authenticated()
+    password_admin = bool(st.session_state.get("admin_authenticated"))
+    if not (google_admin or password_admin):
+        claims = google_user()
+        if claims and not google_admin:
+            st.info("You are signed in as a customer. Store administration is restricted to the verified Trinixan administrator account.")
         username_config = setting("admin", "username")
         password_hash = setting("admin", "password_hash")
         if not username_config or not password_hash:
@@ -892,9 +944,10 @@ def render_admin(products: list[dict]) -> None:
 
     top_left, top_right = st.columns([5, 1])
     with top_left:
-        st.caption("Manage the products shown in your public store.")
+        access_label = "Verified Google administrator" if google_admin else "Password-authenticated administrator"
+        st.caption(f"{access_label} · Manage the products shown in your public store.")
     with top_right:
-        if st.button("Sign out"):
+        if password_admin and st.button("Sign out", key="admin_password_sign_out"):
             st.session_state.pop("admin_authenticated", None)
             st.rerun()
 

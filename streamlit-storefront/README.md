@@ -34,6 +34,17 @@ Create `.streamlit/secrets.toml` based on `.streamlit/secrets.toml.example` and 
 
 The local secrets file is ignored by Git. Product images are checked as actual JPG/PNG/WebP files, limited to 5 MB, and stored in the Supabase bucket.
 
+## Google customer and administrator sign-in
+
+The storefront supports optional Google sign-in through Streamlit OpenID Connect. Guest browsing and WhatsApp checkout remain available. A signed-in customer is not granted admin permissions. The only Google administrator is the verified account trinixanstallion@gmail.com; the app checks Google's email_verified claim and an exact email match. The existing password-based admin login remains available as a fallback.
+
+To enable Google sign-in:
+
+1. In Google Cloud Console, configure the Google Auth Platform OAuth consent screen for external users and add any test users while the app is in testing.
+2. Create an OAuth 2.0 Web application client. Add https://trinixan-sports.streamlit.app as an authorized JavaScript origin and https://trinixan-sports.streamlit.app/oauth2callback as an authorized redirect URI.
+3. In Streamlit Community Cloud, open the app's Settings → Secrets and add the [auth] section shown in .streamlit/secrets.toml.example. Generate a long random cookie_secret. Keep the client secret private; never commit it or paste it into chat.
+4. Save the secrets and reboot the app. The Google sign-in control appears in the storefront header.
+
 ## Run locally
 
 ```sh
