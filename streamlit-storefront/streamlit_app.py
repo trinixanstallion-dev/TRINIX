@@ -169,6 +169,44 @@ st.markdown(
       .trust-tile small { display:block; margin-top:.22rem; color:#aab2c0; font-size:.74rem; line-height:1.45; }
       @media (max-width:700px) { .hero-stage { min-height:440px; border-radius:22px; } .hero-slide { padding:1.8rem 1.35rem 3.5rem; } .hero-slide:after { background:linear-gradient(90deg,rgba(5,7,12,.95),rgba(5,7,12,.62)),linear-gradient(0deg,rgba(5,7,12,.5),transparent); } .hero-progress { left:1.35rem; right:1.35rem; bottom:1rem; } .trust-strip { grid-template-columns:1fr; gap:.65rem; } .trust-tile { min-height:72px; } }
       @media (prefers-reduced-motion:reduce) { .hero-slide,.hero-progress-segment:after { animation:none!important; } .hero-slide { opacity:0!important; } .hero-slide.is-selected { opacity:1!important; } .hero-slide:before { animation:none!important; } }
+
+      /* TRINIXAN ENERGY LAYER — mint glass, electric lime and match-day orange. */
+      :root { --mint:#68f5c4; --mint-deep:#1bc995; --lime:#d8ff72; --sport-orange:#ff9654; --glass:rgba(104,245,196,.075); }
+      .stApp { background:radial-gradient(ellipse at 8% 0%,rgba(104,245,196,.105),transparent 30%),radial-gradient(ellipse at 92% 14%,rgba(255,150,84,.075),transparent 27%),linear-gradient(145deg,#070b0e 0%,#0a1115 52%,#10171b 100%)!important; }
+      .brand span:not(.brand-trophy) { color:var(--mint)!important; }
+      .brand-badge { border-color:rgba(104,245,196,.55)!important; background:linear-gradient(145deg,rgba(104,245,196,.2),rgba(104,245,196,.045) 60%,rgba(255,255,255,.035))!important; box-shadow:0 5px 20px rgba(104,245,196,.15),inset 0 1px 0 rgba(255,255,255,.2)!important; }
+      .brand-badge svg { stroke:var(--mint)!important; filter:drop-shadow(0 0 6px rgba(104,245,196,.4))!important; }
+      .eyebrow,.hero-kicker { color:var(--mint)!important; border-color:rgba(104,245,196,.32)!important; background:rgba(104,245,196,.09)!important; }
+      .hero-stage h1 span { background:linear-gradient(90deg,#d8ff72 0%,#68f5c4 55%,#a3ffe1 100%)!important; -webkit-background-clip:text!important; background-clip:text!important; -webkit-text-fill-color:transparent!important; }
+      .hero-progress-segment:after { background:linear-gradient(90deg,var(--mint),var(--lime))!important; }
+      .hero-controls [data-testid="stButton"] button:hover { border-color:rgba(104,245,196,.72)!important; background:rgba(104,245,196,.14)!important; }
+      .hero-counter strong,.price { color:var(--mint)!important; }
+      .section-title { background:linear-gradient(90deg,#f4fff9 0%,#68f5c4 62%,#d8ff72 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+      [data-testid="stVerticalBlockBorderWrapper"] { border-color:rgba(104,245,196,.13)!important; background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(104,245,196,.025))!important; box-shadow:0 16px 42px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.055)!important; }
+      [data-testid="stVerticalBlockBorderWrapper"]:hover { border-color:rgba(104,245,196,.3)!important; box-shadow:0 18px 44px rgba(0,0,0,.27),0 0 28px rgba(104,245,196,.045)!important; }
+      [data-testid="stRadio"] > div[role="radiogroup"] label:has(input:checked) { background:linear-gradient(110deg,#d8ff72,#68f5c4)!important; color:#07120f!important; }
+      [data-testid="stRadio"] > div[role="radiogroup"] label:has(input:checked) p { color:#07120f!important; }
+      div.stButton > button[kind="primary"],div.stFormSubmitButton > button[kind="primary"],button[data-testid="stBaseButton-primary"] { background:linear-gradient(110deg,#d8ff72 0%,#68f5c4 100%)!important; color:#07120f!important; border:1px solid rgba(216,255,114,.72)!important; box-shadow:0 8px 24px rgba(104,245,196,.2),inset 0 1px 0 rgba(255,255,255,.48)!important; }
+      div[data-testid="stButton"] > button[kind="primary"],div[data-testid="stFormSubmitButton"] > button[kind="primary"],button[data-testid="stBaseButton-primary"] { background:linear-gradient(110deg,#d8ff72 0%,#68f5c4 100%)!important; color:#07120f!important; -webkit-text-fill-color:#07120f!important; border-color:rgba(216,255,114,.72)!important; box-shadow:0 8px 24px rgba(104,245,196,.2),inset 0 1px 0 rgba(255,255,255,.48)!important; }
+      div.stButton > button:hover,div.stFormSubmitButton > button:hover { box-shadow:0 12px 30px rgba(104,245,196,.22)!important; }
+      .trust-tile { border-color:rgba(104,245,196,.16)!important; background:linear-gradient(135deg,rgba(104,245,196,.095),rgba(255,255,255,.025))!important; }
+      .trust-icon { background:rgba(104,245,196,.12)!important; border-color:rgba(104,245,196,.25)!important; }
+      .contact-panel { border-color:rgba(104,245,196,.2)!important; background:linear-gradient(135deg,rgba(104,245,196,.09),rgba(255,255,255,.025))!important; }
+      .pulse-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.85rem; margin:1.1rem 0 1.35rem; padding:.9rem 1.15rem; border:1px solid rgba(104,245,196,.18); border-radius:18px; background:linear-gradient(100deg,rgba(104,245,196,.085),rgba(255,255,255,.035) 55%,rgba(255,150,84,.06)); box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 12px 30px rgba(0,0,0,.14); backdrop-filter:blur(16px); }
+      .pulse-live { display:inline-flex; align-items:center; gap:.5rem; color:var(--mint); font-size:.68rem; font-weight:900; letter-spacing:.15em; text-transform:uppercase; }
+      .pulse-dot { width:8px; height:8px; border-radius:50%; background:var(--lime); box-shadow:0 0 0 0 rgba(216,255,114,.55); animation:pulse-ring 1.8s infinite; }
+      @keyframes pulse-ring { 0% { box-shadow:0 0 0 0 rgba(216,255,114,.5); } 70% { box-shadow:0 0 0 8px rgba(216,255,114,0); } 100% { box-shadow:0 0 0 0 rgba(216,255,114,0); } }
+      .pulse-stat { color:#aebfc0; font-size:.76rem; font-weight:650; }
+      .pulse-stat strong { color:#f4fff9; font-family:'Space Grotesk',sans-serif; font-size:1rem; margin-right:.25rem; }
+      .category-tile { min-height:124px; padding:1.05rem; border-radius:18px; border:1px solid rgba(104,245,196,.17); background:linear-gradient(145deg,rgba(104,245,196,.09),rgba(255,255,255,.025)); transition:transform .22s ease,border-color .22s ease,background .22s ease; }
+      .category-tile:hover { transform:translateY(-4px); border-color:rgba(104,245,196,.48); background:linear-gradient(145deg,rgba(104,245,196,.15),rgba(255,255,255,.035)); }
+      .category-emoji { font-size:1.9rem; margin-bottom:.5rem; filter:drop-shadow(0 5px 10px rgba(104,245,196,.14)); }
+      .category-name { color:#f3fff9; font-weight:850; letter-spacing:.01em; }
+      .category-copy { color:#aebfc0; font-size:.78rem; line-height:1.5; margin-top:.2rem; }
+      .hero-auto-label { color:#a9c5bc!important; }
+      .footer { border-top:1px solid rgba(104,245,196,.12); margin-top:2.5rem; }
+      @media (max-width:700px) { .pulse-bar { align-items:flex-start; flex-direction:column; gap:.45rem; } .pulse-stat { font-size:.72rem; } }
+      @media (prefers-reduced-motion:reduce) { .pulse-dot { animation:none!important; } .category-tile { transition:none!important; } }
     </style>
     """,
     unsafe_allow_html=True,
@@ -455,6 +493,16 @@ def navigate_to_shop(category: str | None = None) -> None:
 
 def render_home(products: list[dict]) -> None:
     render_hero()
+    category_count = len(CATEGORIES)
+    st.markdown(
+        f'<div class="pulse-bar">'
+        f'<span class="pulse-live"><i class="pulse-dot"></i> THE GAME STARTS HERE</span>'
+        f'<span class="pulse-stat"><strong>{len(products)}</strong> live store picks</span>'
+        f'<span class="pulse-stat"><strong>{category_count}</strong> gear collections</span>'
+        f'<span class="pulse-stat"><strong>KAMPALA</strong> locally connected</span>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
     st.markdown(
         '<div class="trust-strip">'
         '<div class="trust-tile"><span class="trust-icon">⚡</span><div><strong>SPORTS-FIRST PICKS</strong><small>Gear for training, match day and everyday play.</small></div></div>'
@@ -477,7 +525,7 @@ def render_home(products: list[dict]) -> None:
     for index, (emoji, title, description) in enumerate(category_details):
         with rows[index % 3]:
             with st.container(border=True):
-                st.markdown(f'<div style="font-size:2rem">{emoji}</div><div style="font-weight:800;color:#fff">{title}</div><div style="font-size:.82rem;color:#aab2c0">{description}</div>', unsafe_allow_html=True)
+                st.markdown(f'<div class="category-tile"><div class="category-emoji">{emoji}</div><div class="category-name">{title}</div><div class="category-copy">{description}</div></div>', unsafe_allow_html=True)
                 st.button(
                     "Explore category ↗",
                     key=f"home_category_{index}",
