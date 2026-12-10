@@ -200,7 +200,11 @@ class SupabaseAPI:
     """Small server-side client for the Supabase PostgREST and Storage APIs."""
 
     def __init__(self, url: str, secret_key: str):
-        self.url = url
+        # Accept either the Supabase project URL or a URL copied with /rest/v1.
+        # API paths below already include /rest/v1 and /storage/v1.
+        self.url = url.rstrip("/")
+        if self.url.endswith("/rest/v1"):
+            self.url = self.url[:-len("/rest/v1")]
         # New sb_secret_ keys are API keys, not JWTs: send them as apikey only.
         # Legacy service_role keys are JWTs and still require the Bearer header.
         self.headers = {"apikey": secret_key}
@@ -742,9 +746,12 @@ def main() -> None:
     )
     try:
         products = load_products()
-    except Exception:
-        st.error("The store database is not connected yet. Finish the Supabase setup in README.md, then reload this page.")
-        st.caption("Required secrets: Supabase project URL and service role key in .streamlit/secrets.toml.")
+    except Exception as error:
+        st.error("The store database connection failed. Check the Supabase project URL, secret key and API access.")
+        if isinstance(error, requests.HTTPError) and error.response is not None:
+            st.caption(f"Supabase returned HTTP {error.response.status_code}. Check the Streamlit app logs for the detailed diagnostic.")
+        else:
+            st.caption(f"Connection diagnostic: {type(error).__name__}. Check the Streamlit app logs for details.")
         return
 
     if page == "Home":
