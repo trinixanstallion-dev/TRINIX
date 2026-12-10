@@ -188,9 +188,11 @@ def setting(section: str, key: str, default: str = "") -> str:
 @st.cache_resource(show_spinner=False)
 def supabase_client():
     url = setting("supabase", "url")
-    service_key = setting("supabase", "service_role_key")
+    # Prefer the current Supabase secret-key setting, while retaining the
+    # legacy setting name so existing deployments keep working during migration.
+    service_key = setting("supabase", "secret_key") or setting("supabase", "service_role_key")
     if not url or not service_key:
-        raise RuntimeError("Add the Supabase URL and service role key in Streamlit secrets.")
+        raise RuntimeError("Add the Supabase URL and API key in Streamlit secrets.")
     return SupabaseAPI(url.rstrip("/"), service_key)
 
 
@@ -199,7 +201,11 @@ class SupabaseAPI:
 
     def __init__(self, url: str, secret_key: str):
         self.url = url
-        self.headers = {"apikey": secret_key, "Authorization": f"Bearer {secret_key}"}
+        # New sb_secret_ keys are API keys, not JWTs: send them as apikey only.
+        # Legacy service_role keys are JWTs and still require the Bearer header.
+        self.headers = {"apikey": secret_key}
+        if not secret_key.startswith("sb_secret_"):
+            self.headers["Authorization"] = f"Bearer {secret_key}"
 
     def request(self, method: str, path: str, **kwargs):
         response = requests.request(

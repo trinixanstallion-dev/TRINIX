@@ -14,7 +14,7 @@ Free services have limits: Streamlit apps sleep after 12 hours without traffic a
 
 1. Create a Supabase project on the Free plan.
 2. Open **SQL Editor**, paste and run `sql/supabase_setup.sql`. This creates the product table, locks direct anonymous table access, creates the public product-image bucket, and adds five example products.
-3. Copy the project URL and the legacy **service_role** API key from Supabase Project Settings / API Keys. It has private server-side access; never commit it or show it to customers.
+3. Copy the project URL and create a Supabase **secret API key** from Project Settings / API Keys. Use it only on the server; never commit it or show it to customers. The app also supports the legacy service_role JWT during migration.
 
 ## Configure the admin
 
@@ -28,7 +28,7 @@ Choose a unique admin password of at least 12 characters. Copy the output hash. 
 
 Create `.streamlit/secrets.toml` based on `.streamlit/secrets.toml.example` and set:
 
-- `supabase.url` and `supabase.service_role_key`
+- `supabase.url` and `supabase.secret_key`
 - `admin.username` and `admin.password_hash`
 - `store.whatsapp_number` in international digits-only format, e.g. `256743923076`
 
