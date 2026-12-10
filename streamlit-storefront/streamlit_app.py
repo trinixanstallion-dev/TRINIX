@@ -312,6 +312,42 @@ def order_url(message: str) -> str:
     return f"https://wa.me/{number}?text={quote(message)}"
 
 
+def cart_state() -> dict:
+    return st.session_state.setdefault("shopping_cart", {})
+
+
+def wishlist_state() -> set:
+    return st.session_state.setdefault("shopping_wishlist", set())
+
+
+def add_to_cart(product: dict) -> None:
+    cart = cart_state()
+    product_id = str(product["id"])
+    if product_id in cart:
+        cart[product_id]["quantity"] = min(99, int(cart[product_id]["quantity"]) + 1)
+    else:
+        cart[product_id] = {"product": product, "quantity": 1}
+
+
+def toggle_wishlist(product: dict) -> None:
+    saved = wishlist_state()
+    product_id = str(product["id"])
+    if product_id in saved:
+        saved.remove(product_id)
+    else:
+        saved.add(product_id)
+
+
+def cart_totals() -> tuple[int, float]:
+    quantity = 0
+    total = 0.0
+    for item in cart_state().values():
+        count = int(item.get("quantity", 1))
+        quantity += count
+        total += float(item["product"].get("price", 0)) * count
+    return quantity, total
+
+
 def validate_password(password: str, encoded: str) -> bool:
     try:
         salt, expected = encoded.split(":", 1)
@@ -358,12 +394,18 @@ def delete_image(path: str | None) -> None:
         supabase_client().delete_image(path)
 
 
+def navigate_to_cart() -> None:
+    st.session_state["main_navigation"] = "Cart"
+
+
 def heading() -> None:
     left, right = st.columns([4, 1])
     with left:
         st.markdown('<div class="brand"><span class="brand-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v4.5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 12.5V17M8.5 20h7M10 17h4l1 3H9l1-3Z"/></svg></span> TRINIXAN <span>SPORTS</span></div>', unsafe_allow_html=True)
     with right:
-        st.caption("KIRINYA · KAMPALA")
+        quantity, _ = cart_totals()
+        if st.button(f"🛒 Cart · {quantity}", key="header_cart_button", use_container_width=True):
+            navigate_to_cart()
 
 
 
@@ -474,13 +516,25 @@ def render_product_grid(products: list[dict], key_prefix: str = "catalogue") -> 
                     if product.get("description"):
                         with st.expander("Product details"):
                             st.write(product["description"])
-                    st.link_button(
-                        "WhatsApp  ·  Order this item  ↗",
-                        order_url(f"Hello, I'm interested in {product['name']} ({format_price(product['price'])})."),
-                        type="primary",
-                        use_container_width=True,
-                        key=f"{key_prefix}_order_{product['id']}",
-                    )
+                    saved = str(product["id"]) in wishlist_state()
+                    add_col, save_col = st.columns([1.35, 1], gap="small")
+                    with add_col:
+                        if st.button(
+                            "＋ Add to cart",
+                            key=f"{key_prefix}_add_{product['id']}",
+                            type="primary",
+                            use_container_width=True,
+                        ):
+                            add_to_cart(product)
+                            st.toast(f"{product['name']} added to your cart.", icon="🛒")
+                    with save_col:
+                        if st.button(
+                            "♥ Saved" if saved else "♡ Save",
+                            key=f"{key_prefix}_save_{product['id']}",
+                            use_container_width=True,
+                        ):
+                            toggle_wishlist(product)
+                            st.rerun()
 
 
 def navigate_to_shop(category: str | None = None) -> None:
@@ -554,7 +608,23 @@ def render_home(products: list[dict]) -> None:
 
 def render_shop(products: list[dict]) -> None:
     st.markdown('<div class="section-title">The Shop</div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-subtitle">Explore the catalogue by category, search for an item and order directly with our team.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-subtitle">Discover your next favourite gear. Add products to your cart and send one combined order when you are ready.</div>', unsafe_allow_html=True)
+    cart_quantity, cart_total = cart_totals()
+    saved_count = len(wishlist_state())
+    st.markdown(
+        f'<div class="pulse-bar"><span class="pulse-live"><i class="pulse-dot"></i> YOUR GAME. YOUR GEAR.</span>'
+        f'<span class="pulse-stat"><strong>{cart_quantity}</strong> items in cart</span>'
+        f'<span class="pulse-stat"><strong>{format_price(cart_total)}</strong> cart value</span>'
+        f'<span class="pulse-stat"><strong>{saved_count}</strong> saved picks</span></div>',
+        unsafe_allow_html=True,
+    )
+    if saved_count:
+        with st.expander(f"♥ Your saved gear ({saved_count})"):
+            saved_ids = wishlist_state()
+            saved_products = [item for item in products if str(item["id"]) in saved_ids]
+            render_product_grid(saved_products, "saved")
+    if cart_quantity:
+        st.button("Review cart and checkout →", type="primary", on_click=navigate_to_cart)
     sidebar, catalogue = st.columns([1, 3.25], gap="large")
     with sidebar:
         with st.container(border=True):
@@ -597,6 +667,104 @@ def render_shop(products: list[dict]) -> None:
             filtered = sorted(filtered, key=lambda item: float(item.get("price", 0)), reverse=True)
         st.caption(f"{len(filtered)} item(s) found")
         render_product_grid(filtered, "shop")
+
+
+def render_cart(products: list[dict]) -> None:
+    st.markdown('<div class="section-title">Your shopping cart</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-subtitle">Everything you picked, together in one place. Adjust quantities before sending your order.</div>', unsafe_allow_html=True)
+    cart = cart_state()
+    # Refresh product details from the live catalogue while retaining selected quantities.
+    live_products = {str(item["id"]): item for item in products}
+    for product_id in list(cart):
+        if product_id not in live_products:
+            cart.pop(product_id, None)
+        else:
+            cart[product_id]["product"] = live_products[product_id]
+    if not cart:
+        st.info("Your cart is waiting for its first pick. Explore the shop and add your favourite gear.")
+        st.button("Explore the shop ↗", type="primary", on_click=navigate_to_shop)
+        return
+
+    for product_id, item in list(cart.items()):
+        product = item["product"]
+        with st.container(border=True):
+            image_col, detail_col, quantity_col, remove_col = st.columns([1, 2.5, 1.2, .8], vertical_alignment="center")
+            with image_col:
+                image_url = public_image_url(product.get("image_path"))
+                if image_url:
+                    st.image(image_url, use_container_width=True)
+                else:
+                    st.markdown('<div class="cart-placeholder">⚽</div>', unsafe_allow_html=True)
+            with detail_col:
+                st.markdown(f"**{product['name']}**")
+                st.caption(product["category"].title())
+                st.markdown(f'<div class="price">{format_price(product["price"])}</div>', unsafe_allow_html=True)
+            with quantity_col:
+                new_quantity = st.number_input(
+                    "Qty", min_value=1, max_value=99, value=int(item["quantity"]),
+                    step=1, key=f"cart_quantity_{product_id}",
+                )
+                cart[product_id]["quantity"] = int(new_quantity)
+            with remove_col:
+                if st.button("✕", key=f"cart_remove_{product_id}", help="Remove this item"):
+                    cart.pop(product_id, None)
+                    st.rerun()
+
+    quantity, total = cart_totals()
+    st.markdown('<div class="section-title">Order summary</div>', unsafe_allow_html=True)
+    summary_col, checkout_col = st.columns([1, 1.2], gap="large")
+    with summary_col:
+        with st.container(border=True):
+            st.markdown(f"**{quantity} item(s)**")
+            for item in cart.values():
+                product = item["product"]
+                line_total = float(product["price"]) * int(item["quantity"])
+                st.write(f"{product['name']} × {item['quantity']} — {format_price(line_total)}")
+            st.divider()
+            st.markdown(f'<div class="price">TOTAL · {format_price(total)}</div>', unsafe_allow_html=True)
+            st.caption("Final delivery fees and availability can be confirmed by our team.")
+    with checkout_col:
+        with st.container(border=True):
+            st.markdown("**Send your combined WhatsApp order**")
+            customer_name = st.text_input("Your name", key="cart_customer_name", placeholder="Enter your name")
+            customer_phone = st.text_input("Your contact number", key="cart_customer_phone", placeholder="+256...")
+            delivery = st.selectbox("How would you like to receive your order?", ["Please advise me", "Delivery", "Pickup"], key="cart_delivery")
+            location = st.text_input("Delivery area / pickup notes", key="cart_location", placeholder="Area, landmark or any instructions")
+            if customer_name.strip():
+                lines = [
+                    "Hello Trinixan Sports! I'd like to place one combined order:",
+                    "",
+                    f"Customer: {customer_name.strip()}",
+                    f"Contact: {customer_phone.strip() or 'Not provided'}",
+                    f"Preference: {delivery}",
+                    f"Location / notes: {location.strip() or 'To be confirmed'}",
+                    "",
+                ]
+                for item in cart.values():
+                    product = item["product"]
+                    line_total = float(product["price"]) * int(item["quantity"])
+                    lines.append(f"- {product['name']} | Qty: {item['quantity']} | {format_price(line_total)}")
+                lines.extend(["", f"Estimated items total: {format_price(total)}", "Please confirm availability and delivery details. Thank you!"])
+                st.link_button(
+                    "Send combined order on WhatsApp ↗",
+                    order_url("\n".join(lines)),
+                    type="primary",
+                    use_container_width=True,
+                )
+            else:
+                st.info("Enter your name to prepare your WhatsApp order.")
+    st.button("← Continue shopping", on_click=navigate_to_shop)
+
+
+def render_wishlist(products: list[dict]) -> None:
+    st.markdown('<div class="section-title">Your saved gear</div>', unsafe_allow_html=True)
+    saved_ids = wishlist_state()
+    saved_products = [item for item in products if str(item["id"]) in saved_ids]
+    if not saved_products:
+        st.info("No saved gear yet. Tap ♡ Save on a product to keep it here.")
+        st.button("Explore the shop ↗", type="primary", on_click=navigate_to_shop)
+        return
+    render_product_grid(saved_products, "wishlist")
 
 
 def render_about() -> None:
@@ -787,7 +955,7 @@ def main() -> None:
     heading()
     page = st.radio(
         "Main navigation",
-        ["Home", "Shop", "About", "Support", "Admin"],
+        ["Home", "Shop", "Cart", "Wishlist", "About", "Support", "Admin"],
         horizontal=True,
         label_visibility="collapsed",
         key="main_navigation",
@@ -806,6 +974,10 @@ def main() -> None:
         render_home(products)
     elif page == "Shop":
         render_shop(products)
+    elif page == "Cart":
+        render_cart(products)
+    elif page == "Wishlist":
+        render_wishlist(products)
     elif page == "About":
         render_about()
     elif page == "Support":
