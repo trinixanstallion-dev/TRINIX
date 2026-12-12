@@ -254,8 +254,73 @@ def google_admin_authenticated() -> bool:
         token_is_current = float(claims.get("exp", 0)) > time.time() and float(claims.get("iat", 0)) <= time.time() + 60
     except (TypeError, ValueError):
         token_is_current = False
-    allowed_admin = setting("admin", "google_admin_email", "trinixanstallion@gmail.com").casefold()
-    return bool(verified and token_is_current and email and hmac.compare_digest(email, allowed_admin))
+    configured_admins = st.secrets.get("admin", {}).get("google_admin_emails", [])
+    if isinstance(configured_admins, str):
+        configured_admins = [configured_admins]
+    single_admin = setting("admin", "google_admin_email", "trinixanstallion@gmail.com")
+    allowed_admins = {str(item).strip().casefold() for item in configured_admins if str(item).strip()}
+    if single_admin:
+        allowed_admins.add(single_admin.casefold())
+    return bool(verified and token_is_current and email and email in allowed_admins)
+
+
+def supabase_auth_request(endpoint: str, payload: dict) -> dict:
+    """Call Supabase Auth using only the project's public publishable/anon key."""
+    project_url = setting("supabase", "url").rstrip("/")
+    if project_url.endswith("/rest/v1"):
+        project_url = project_url[:-len("/rest/v1")]
+    public_key = setting("supabase", "publishable_key") or setting("supabase", "anon_key")
+    if not project_url or not public_key:
+        raise RuntimeError(
+            "Email/password accounts need the Supabase publishable (or legacy anon) key. "
+            "Add it as supabase.publishable_key in Streamlit Secrets."
+        )
+    response = requests.post(
+        f"{project_url}/auth/v1/{endpoint.lstrip('/')}",
+        headers={"apikey": public_key, "Content-Type": "application/json"},
+        json=payload,
+        timeout=20,
+    )
+    try:
+        data = response.json()
+    except ValueError:
+        data = {}
+    if not response.ok:
+        message = data.get("msg") or data.get("message") or data.get("error_description") or data.get("error") or "Authentication request failed."
+        raise ValueError(str(message))
+    return data
+
+
+def save_customer_session(auth_data: dict) -> None:
+    """Keep the customer's Supabase session in Streamlit's server-side session state."""
+    user = auth_data.get("user") or {}
+    if not auth_data.get("access_token") or not user:
+        return
+    st.session_state["customer_auth"] = {
+        "access_token": auth_data["access_token"],
+        "refresh_token": auth_data.get("refresh_token", ""),
+        "expires_at": time.time() + float(auth_data.get("expires_in", 3600)),
+        "user": user,
+    }
+
+
+def customer_auth_user() -> dict:
+    auth = st.session_state.get("customer_auth") or {}
+    if not auth:
+        return {}
+    # Refresh the access token server-side when it is close to expiry.
+    if auth.get("expires_at", 0) <= time.time() + 60 and auth.get("refresh_token"):
+        try:
+            refreshed = supabase_auth_request(
+                "token?grant_type=refresh_token",
+                {"refresh_token": auth["refresh_token"]},
+            )
+            save_customer_session(refreshed)
+            auth = st.session_state.get("customer_auth") or {}
+        except (RuntimeError, ValueError, requests.RequestException):
+            st.session_state.pop("customer_auth", None)
+            return {}
+    return auth.get("user") or {}
 
 
 @st.cache_resource(show_spinner=False)
@@ -438,17 +503,12 @@ def heading() -> None:
     with left:
         st.markdown('<div class="brand"><span class="brand-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v4.5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 12.5V17M8.5 20h7M10 17h4l1 3H9l1-3Z"/></svg></span> TRINIXAN <span>SPORTS</span></div>', unsafe_allow_html=True)
     with account:
-        if google_auth_configured():
-            claims = google_user()
-            if claims:
-                display_name = str(claims.get("name") or claims.get("email") or "Account")
-                st.caption(f"👋 {display_name[:22]}")
-                if st.button("Sign out", key="google_sign_out", use_container_width=True):
-                    st.logout()
-            elif st.button("🔐 Sign in with Google", key="google_sign_in", use_container_width=True):
-                st.login("google")
-        else:
-            st.caption("Google sign-in coming soon")
+        identity = google_user() or customer_auth_user()
+        if identity:
+            display_name = str(identity.get("name") or identity.get("full_name") or identity.get("email") or "My account")
+            st.caption(f"👋 {display_name[:22]}")
+        if st.button("My Account  ↗", key="header_account_button", use_container_width=True):
+            st.session_state["main_navigation"] = "Account"
     with cart:
         quantity, _ = cart_totals()
         if st.button(f"🛒 Cart · {quantity}", key="header_cart_button", use_container_width=True):
@@ -814,6 +874,135 @@ def render_wishlist(products: list[dict]) -> None:
     render_product_grid(saved_products, "wishlist")
 
 
+def render_account() -> None:
+    """Premium customer sign-in and registration, separate from store administration."""
+    st.markdown(
+        """
+        <style>
+          .account-hero { position:relative; overflow:hidden; padding:clamp(2rem,5vw,4rem); margin:1rem 0 1.4rem; border:1px solid rgba(104,245,196,.24); border-radius:28px; background:radial-gradient(circle at 85% 12%,rgba(104,245,196,.17),transparent 32%),linear-gradient(125deg,rgba(12,25,29,.98),rgba(9,15,20,.96) 60%,rgba(21,29,31,.98)); box-shadow:0 24px 65px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08); }
+          .account-kicker { display:inline-flex; padding:.48rem .8rem; border:1px solid rgba(104,245,196,.32); border-radius:999px; color:#68f5c4; background:rgba(104,245,196,.08); font-size:.7rem; font-weight:850; letter-spacing:.14em; }
+          .account-hero h1 { margin:1.2rem 0 .7rem; color:#f5fff9; font-family:'Space Grotesk',sans-serif; font-size:clamp(2.3rem,5.5vw,4.4rem); line-height:1.02; letter-spacing:-.055em; }
+          .account-hero h1 span { color:#68f5c4; background:linear-gradient(90deg,#d8ff72,#68f5c4 60%,#b5ffe5); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+          .account-hero p { max-width:650px; color:#c2d1cc; line-height:1.75; font-size:1rem; }
+          .account-perks { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1.2rem; }
+          .account-perks span { padding:.5rem .75rem; border:1px solid rgba(255,255,255,.12); border-radius:999px; color:#d8e8e1; background:rgba(255,255,255,.045); font-size:.76rem; }
+          .account-divider { display:flex; align-items:center; gap:1rem; margin:1.2rem 0; color:#9fb4aa; font-size:.7rem; font-weight:800; letter-spacing:.15em; }
+          .account-divider:before,.account-divider:after { content:''; flex:1; height:1px; background:rgba(104,245,196,.18); }
+          @media(max-width:650px) { .account-hero { border-radius:21px; padding:1.7rem 1.3rem; } .account-perks { gap:.4rem; } .account-perks span { font-size:.69rem; } }
+        </style>
+        <section class="account-hero">
+          <div class="account-kicker">✦ THE TRINIXAN EXPERIENCE</div>
+          <h1>YOUR GAME.<br><span>YOUR ACCOUNT.</span></h1>
+          <p>Sign in to make every visit count, or create an account and join the Trinixan Sports community.</p>
+          <div class="account-perks"><span>⚡ Your sports journey</span><span>🏆 One community</span><span>🤝 Support when you need it</span></div>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    google_identity = google_user()
+    email_identity = customer_auth_user()
+    if google_identity or email_identity:
+        identity = google_identity or email_identity
+        display_name = identity.get("name") or identity.get("full_name") or identity.get("email") or "Trinixan member"
+        with st.container(border=True):
+            st.success(f"You're signed in as {display_name}.")
+            st.caption("Your customer account is separate from administrator permissions.")
+            if email_identity and st.button("Sign out of email account", key="customer_email_signout"):
+                st.session_state.pop("customer_auth", None)
+                st.rerun()
+            if google_identity and st.button("Sign out of Google", key="customer_google_account_signout"):
+                st.logout()
+        return
+
+    sign_in_tab, create_tab = st.tabs(["SIGN IN", "CREATE ACCOUNT"])
+    with sign_in_tab:
+        st.markdown("### Welcome back")
+        st.caption("Pick up where your game left off.")
+        with st.form("customer_signin_form", clear_on_submit=False):
+            email = st.text_input("Email address", placeholder="you@example.com", key="customer_login_email")
+            password = st.text_input("Password", type="password", placeholder="Your password", key="customer_login_password")
+            submitted = st.form_submit_button("Sign in to Trinixan  →", type="primary", use_container_width=True)
+        if submitted:
+            if not email.strip() or not password:
+                st.error("Enter your email address and password.")
+            else:
+                try:
+                    result = supabase_auth_request(
+                        "token?grant_type=password",
+                        {"email": email.strip().lower(), "password": password},
+                    )
+                    save_customer_session(result)
+                    if customer_auth_user():
+                        st.success("You're signed in. Welcome back!")
+                        st.rerun()
+                    st.error("We couldn't start your session. Please try again.")
+                except RuntimeError as error:
+                    st.warning(str(error))
+                except ValueError as error:
+                    st.error(str(error))
+                except requests.RequestException:
+                    st.error("We couldn't reach the account service. Please try again shortly.")
+
+        st.link_button(
+            "Need help accessing your account? Contact us",
+            order_url("Hello Trinixan Sports, I need help accessing my customer account."),
+            use_container_width=True,
+        )
+
+    with create_tab:
+        st.markdown("### Join the team")
+        st.caption("Create your Trinixan Sports customer account.")
+        with st.form("customer_signup_form", clear_on_submit=True):
+            full_name = st.text_input("Your name", placeholder="Full name")
+            signup_email = st.text_input("Email address", placeholder="you@example.com")
+            signup_password = st.text_input("Create password", type="password", placeholder="At least 8 characters")
+            confirm_password = st.text_input("Confirm password", type="password")
+            accepted = st.checkbox("I understand that account verification and security emails may be sent.")
+            create_account = st.form_submit_button("Create my account  →", type="primary", use_container_width=True)
+        if create_account:
+            valid_email = re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", signup_email.strip())
+            if not full_name.strip() or not valid_email:
+                st.error("Enter your name and a valid email address.")
+            elif len(signup_password) < 8:
+                st.error("Choose a password with at least 8 characters.")
+            elif signup_password != confirm_password:
+                st.error("Your passwords do not match.")
+            elif not accepted:
+                st.error("Please confirm the account email notice to continue.")
+            else:
+                try:
+                    email_redirect = setting(
+                        "supabase", "email_redirect_url",
+                        "https://trinixan-sports.streamlit.app",
+                    )
+                    result = supabase_auth_request(
+                        f"signup?redirect_to={quote(email_redirect, safe='')}",
+                        {
+                            "email": signup_email.strip().lower(),
+                            "password": signup_password,
+                            "data": {"full_name": full_name.strip(), "name": full_name.strip()},
+                        },
+                    )
+                    if result.get("access_token"):
+                        save_customer_session(result)
+                        st.success("Your account is ready. Welcome to Trinixan Sports!")
+                        st.rerun()
+                    st.success("Account created! Check your email for a verification link before signing in.")
+                except RuntimeError as error:
+                    st.warning(str(error))
+                except ValueError as error:
+                    st.error(str(error))
+                except requests.RequestException:
+                    st.error("We couldn't reach the account service. Please try again shortly.")
+
+    if google_auth_configured():
+        st.markdown('<div class="account-divider"><span>OR CONTINUE WITH</span></div>', unsafe_allow_html=True)
+        if st.button("Continue with Google  ↗", key="account_google_login", use_container_width=True):
+            st.login("google")
+    st.caption("Customer accounts do not grant access to the store administration area.")
+
+
 def render_about() -> None:
     st.markdown('<div class="section-title">More than gear. It is a mindset.</div>', unsafe_allow_html=True)
     st.markdown('<div class="section-subtitle">The Trinixan Sports story.</div>', unsafe_allow_html=True)
@@ -921,7 +1110,8 @@ def save_product(product_id: int | None, name: str, category: str, price: float,
 def render_admin(products: list[dict]) -> None:
     st.markdown('<div class="section-title">Store admin</div>', unsafe_allow_html=True)
     google_admin = google_admin_authenticated()
-    password_admin = bool(st.session_state.get("admin_authenticated"))
+    # A normal customer identity must never inherit an earlier password-admin session.
+    password_admin = bool(st.session_state.get("admin_authenticated")) and not google_user()
     if not (google_admin or password_admin):
         claims = google_user()
         if claims and not google_admin:
@@ -1008,7 +1198,7 @@ def main() -> None:
     heading()
     page = st.radio(
         "Main navigation",
-        ["Home", "Shop", "Cart", "Wishlist", "About", "Support", "Admin"],
+        ["Home", "Shop", "Cart", "Wishlist", "Account", "About", "Support", "Admin"],
         horizontal=True,
         label_visibility="collapsed",
         key="main_navigation",
@@ -1031,6 +1221,8 @@ def main() -> None:
         render_cart(products)
     elif page == "Wishlist":
         render_wishlist(products)
+    elif page == "Account":
+        render_account()
     elif page == "About":
         render_about()
     elif page == "Support":

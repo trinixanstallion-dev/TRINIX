@@ -14,7 +14,8 @@ Free services have limits: Streamlit apps sleep after 12 hours without traffic a
 
 1. Create a Supabase project on the Free plan.
 2. Open **SQL Editor**, paste and run `sql/supabase_setup.sql`. This creates the product table, locks direct anonymous table access, creates the public product-image bucket, and adds five example products.
-3. Copy the project URL and create a Supabase **secret API key** from Project Settings / API Keys. Use it only on the server; never commit it or show it to customers. The app also supports the legacy service_role JWT during migration.
+3. Copy the project URL and create a Supabase **secret API key** from Project Settings → API Keys. Use it only on the server; never commit it or show it to customers. The app also supports the legacy service_role JWT during migration.
+4. Copy the project's **publishable key** (or legacy anon key) from the same API Keys page. This is the public key used by Supabase Auth for customer email/password registration and sign-in; it is safe to use as the client-facing API key, but keep the secret key private.
 
 ## Configure the admin
 
@@ -28,11 +29,17 @@ Choose a unique admin password of at least 12 characters. Copy the output hash. 
 
 Create `.streamlit/secrets.toml` based on `.streamlit/secrets.toml.example` and set:
 
-- `supabase.url` and `supabase.secret_key`
+- `supabase.url`, `supabase.secret_key`, and `supabase.publishable_key`
 - `admin.username` and `admin.password_hash`
 - `store.whatsapp_number` in international digits-only format, e.g. `256743923076`
 
 The local secrets file is ignored by Git. Product images are checked as actual JPG/PNG/WebP files, limited to 5 MB, and stored in the Supabase bucket.
+
+## Customer email/password accounts
+
+The Account page offers separate sign-in and account creation forms using Supabase Auth. New registrations use email verification when that option is enabled in Supabase. If a customer cannot access an account, the page directs them to contact the store for help; an automatic password-reset flow is not included yet. Guest browsing, Google sign-in, the cart and WhatsApp checkout remain available. Customer sessions are kept in the current Streamlit session and do not grant administrator permissions.
+
+In Supabase Dashboard → Authentication → URL Configuration, set the Site URL to the storefront domain and add the storefront domain to the Redirect URLs. In Authentication → Providers → Email, enable email signups and email confirmations according to the store's policy. The Streamlit app's Account page uses the Supabase publishable/anon key; it never exposes the server-side secret key.
 
 ## Google customer and administrator sign-in
 
