@@ -875,27 +875,58 @@ def render_wishlist(products: list[dict]) -> None:
 
 
 def render_account() -> None:
-    """Premium customer sign-in and registration, separate from store administration."""
+    """Cinematic customer account experience; customer identity never grants admin access."""
     st.markdown(
         """
         <style>
-          .account-hero { position:relative; overflow:hidden; padding:clamp(2rem,5vw,4rem); margin:1rem 0 1.4rem; border:1px solid rgba(104,245,196,.24); border-radius:28px; background:radial-gradient(circle at 85% 12%,rgba(104,245,196,.17),transparent 32%),linear-gradient(125deg,rgba(12,25,29,.98),rgba(9,15,20,.96) 60%,rgba(21,29,31,.98)); box-shadow:0 24px 65px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08); }
-          .account-kicker { display:inline-flex; padding:.48rem .8rem; border:1px solid rgba(104,245,196,.32); border-radius:999px; color:#68f5c4; background:rgba(104,245,196,.08); font-size:.7rem; font-weight:850; letter-spacing:.14em; }
-          .account-hero h1 { margin:1.2rem 0 .7rem; color:#f5fff9; font-family:'Space Grotesk',sans-serif; font-size:clamp(2.3rem,5.5vw,4.4rem); line-height:1.02; letter-spacing:-.055em; }
-          .account-hero h1 span { color:#68f5c4; background:linear-gradient(90deg,#d8ff72,#68f5c4 60%,#b5ffe5); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
-          .account-hero p { max-width:650px; color:#c2d1cc; line-height:1.75; font-size:1rem; }
-          .account-perks { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1.2rem; }
-          .account-perks span { padding:.5rem .75rem; border:1px solid rgba(255,255,255,.12); border-radius:999px; color:#d8e8e1; background:rgba(255,255,255,.045); font-size:.76rem; }
-          .account-divider { display:flex; align-items:center; gap:1rem; margin:1.2rem 0; color:#9fb4aa; font-size:.7rem; font-weight:800; letter-spacing:.15em; }
-          .account-divider:before,.account-divider:after { content:''; flex:1; height:1px; background:rgba(104,245,196,.18); }
-          @media(max-width:650px) { .account-hero { border-radius:21px; padding:1.7rem 1.3rem; } .account-perks { gap:.4rem; } .account-perks span { font-size:.69rem; } }
+          .account-stage {
+            position:relative; isolation:isolate; overflow:hidden; min-height:690px;
+            display:grid; grid-template-columns:minmax(0,1.08fr) minmax(360px,.82fr);
+            align-items:center; gap:clamp(2rem,5vw,5rem); padding:clamp(1.5rem,4vw,3.6rem);
+            margin:1rem 0 1.4rem; border:1px solid rgba(255,255,255,.13); border-radius:30px;
+            background:#07100f url('https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=2200&q=88') center 48%/cover no-repeat;
+            box-shadow:0 30px 90px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.1);
+          }
+          .account-stage:before { content:''; position:absolute; inset:0; z-index:-1; background:
+            linear-gradient(90deg,rgba(3,9,10,.91) 0%,rgba(3,10,11,.78) 43%,rgba(3,10,11,.48) 100%),
+            linear-gradient(0deg,rgba(3,9,10,.6),transparent 45%),
+            radial-gradient(circle at 80% 12%,rgba(104,245,196,.2),transparent 30%); }
+          .account-brand { display:flex; align-items:center; gap:.8rem; color:#f6fff9; font-family:'Space Grotesk',sans-serif; font-size:1rem; font-weight:800; letter-spacing:.09em; }
+          .account-brand-mark { display:grid; place-items:center; width:48px; height:48px; border:1px solid rgba(104,245,196,.55); border-radius:15px; color:#68f5c4; background:linear-gradient(145deg,rgba(104,245,196,.22),rgba(255,255,255,.035)); box-shadow:0 0 28px rgba(104,245,196,.13),inset 0 1px 0 rgba(255,255,255,.2); font-size:1.15rem; font-style:italic; }
+          .account-brand span { display:block; color:#68f5c4; font-size:.72rem; letter-spacing:.22em; margin-top:.12rem; }
+          .account-copy { max-width:650px; padding:clamp(2rem,4vw,3.2rem); margin:1.5rem 0; border:1px solid rgba(255,255,255,.14); border-radius:26px; background:linear-gradient(90deg,rgba(3,9,10,.88),rgba(3,10,11,.52)),linear-gradient(0deg,rgba(3,9,10,.24),transparent),url('https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1400&q=85') center/cover; box-shadow:0 24px 65px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12); backdrop-filter:blur(12px); }
+          .account-kicker { display:inline-flex; align-items:center; gap:.5rem; padding:.52rem .82rem; border:1px solid rgba(104,245,196,.34); border-radius:999px; color:#9bffdc; background:rgba(5,18,17,.42); backdrop-filter:blur(12px); font-size:.68rem; font-weight:850; letter-spacing:.16em; text-transform:uppercase; }
+          .account-copy h1 { margin:1.25rem 0 .9rem; max-width:620px; color:#f7fff9; font-family:'Space Grotesk',sans-serif; font-size:clamp(2.8rem,6vw,5.4rem); line-height:.99; letter-spacing:-.065em; text-wrap:balance; }
+          .account-copy h1 span { color:#68f5c4; background:linear-gradient(90deg,#d8ff72,#68f5c4 60%,#c1ffe9); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+          .account-copy p { max-width:490px; color:rgba(235,247,241,.82); font-size:1rem; line-height:1.8; }
+          .account-benefits { display:flex; flex-wrap:wrap; gap:.65rem; margin-top:1.5rem; }
+          .account-benefits span { padding:.58rem .8rem; border:1px solid rgba(255,255,255,.14); border-radius:999px; color:#e5f5ed; background:rgba(5,14,14,.38); backdrop-filter:blur(12px); font-size:.74rem; }
+          .account-footnote { margin-top:2rem; color:rgba(230,245,237,.62); font-size:.68rem; font-weight:750; letter-spacing:.2em; text-transform:uppercase; }
+          div[data-testid="stVerticalBlockBorderWrapper"]:has(.account-card-marker) {
+            background:linear-gradient(145deg,rgba(17,29,31,.82),rgba(7,15,18,.78))!important;
+            border:1px solid rgba(210,255,238,.2)!important; border-radius:26px!important;
+            box-shadow:0 24px 65px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14),0 0 35px rgba(104,245,196,.055)!important;
+            backdrop-filter:blur(24px) saturate(135%)!important; padding:clamp(1.15rem,2vw,1.8rem)!important;
+          }
+          .account-card-marker { height:0; overflow:hidden; }
+          .account-card-title { color:#f5fff9; font-family:'Space Grotesk',sans-serif; font-size:1.7rem; font-weight:750; letter-spacing:-.04em; margin:.15rem 0 .2rem; }
+          .account-card-subtitle { color:#aebfb8; font-size:.82rem; margin-bottom:1rem; }
+          .account-separator { display:flex; align-items:center; gap:.8rem; color:#9db2a9; font-size:.65rem; font-weight:850; letter-spacing:.16em; margin:1rem 0; }
+          .account-separator:before,.account-separator:after { content:''; flex:1; height:1px; background:rgba(180,255,224,.2); }
+          div[data-testid="stRadio"]:has(label) > div[role="radiogroup"] { display:flex; width:100%; gap:.3rem; padding:.3rem; border:1px solid rgba(255,255,255,.12); border-radius:999px; background:rgba(0,0,0,.24); }
+          div[data-testid="stRadio"] > div[role="radiogroup"] label { flex:1; justify-content:center; border-radius:999px; padding:.45rem .6rem; }
+          div[data-testid="stRadio"] > div[role="radiogroup"] label:has(input:checked) { background:linear-gradient(110deg,#d8ff72,#68f5c4)!important; color:#07120f!important; }
+          div[data-testid="stRadio"] > div[role="radiogroup"] label:has(input:checked) p { color:#07120f!important; font-weight:850!important; }
+          div[data-testid="stRadio"] > div[role="radiogroup"] label p { font-size:.72rem!important; font-weight:800!important; letter-spacing:.04em; }
+          div[data-testid="stTextInput"] input { background:rgba(2,9,11,.52)!important; border:1px solid rgba(207,255,237,.17)!important; border-radius:12px!important; color:#f4fff9!important; min-height:3rem; }
+          div[data-testid="stTextInput"] input:focus { border-color:rgba(104,245,196,.72)!important; box-shadow:0 0 0 1px rgba(104,245,196,.24)!important; }
+          div[data-testid="stFormSubmitButton"] button, div[data-testid="stButton"] button { min-height:3rem!important; }
+          .account-google-note { color:#aebfb8; text-align:center; font-size:.7rem; margin-top:.5rem; }
+          @media(max-width:900px) { .account-stage { grid-template-columns:1fr; gap:1rem; min-height:unset; background-position:58% center; } .account-copy { padding:1.6rem; margin:.8rem 0; } .account-copy h1 { max-width:560px; font-size:clamp(2.7rem,9vw,4.5rem); } }
+          @media(max-width:600px) { .account-stage { padding:1.15rem; border-radius:22px; } .account-brand-mark { width:42px;height:42px; } .account-benefits { gap:.4rem; } .account-benefits span { font-size:.68rem; } }
+          @media(prefers-reduced-motion:reduce) { .account-stage * { animation:none!important; transition:none!important; } }
         </style>
-        <section class="account-hero">
-          <div class="account-kicker">✦ THE TRINIXAN EXPERIENCE</div>
-          <h1>YOUR GAME.<br><span>YOUR ACCOUNT.</span></h1>
-          <p>Sign in to make every visit count, or create an account and join the Trinixan Sports community.</p>
-          <div class="account-perks"><span>⚡ Your sports journey</span><span>🏆 One community</span><span>🤝 Support when you need it</span></div>
-        </section>
+
         """,
         unsafe_allow_html=True,
     )
@@ -906,6 +937,8 @@ def render_account() -> None:
         identity = google_identity or email_identity
         display_name = identity.get("name") or identity.get("full_name") or identity.get("email") or "Trinixan member"
         with st.container(border=True):
+            st.markdown('<div class="account-card-marker"></div>', unsafe_allow_html=True)
+            st.markdown("<div class=\"account-card-title\">You are in the team.</div>", unsafe_allow_html=True)
             st.success(f"You're signed in as {display_name}.")
             st.caption("Your customer account is separate from administrator permissions.")
             if email_identity and st.button("Sign out of email account", key="customer_email_signout"):
@@ -915,93 +948,94 @@ def render_account() -> None:
                 st.logout()
         return
 
-    sign_in_tab, create_tab = st.tabs(["SIGN IN", "CREATE ACCOUNT"])
-    with sign_in_tab:
-        st.markdown("### Welcome back")
-        st.caption("Pick up where your game left off.")
-        with st.form("customer_signin_form", clear_on_submit=False):
-            email = st.text_input("Email address", placeholder="you@example.com", key="customer_login_email")
-            password = st.text_input("Password", type="password", placeholder="Your password", key="customer_login_password")
-            submitted = st.form_submit_button("Sign in to Trinixan  →", type="primary", use_container_width=True)
-        if submitted:
-            if not email.strip() or not password:
-                st.error("Enter your email address and password.")
-            else:
-                try:
-                    result = supabase_auth_request(
-                        "token?grant_type=password",
-                        {"email": email.strip().lower(), "password": password},
-                    )
-                    save_customer_session(result)
-                    if customer_auth_user():
-                        st.success("You're signed in. Welcome back!")
-                        st.rerun()
-                    st.error("We couldn't start your session. Please try again.")
-                except RuntimeError as error:
-                    st.warning(str(error))
-                except ValueError as error:
-                    st.error(str(error))
-                except requests.RequestException:
-                    st.error("We couldn't reach the account service. Please try again shortly.")
-
-        st.link_button(
-            "Need help accessing your account? Contact us",
-            order_url("Hello Trinixan Sports, I need help accessing my customer account."),
-            use_container_width=True,
+    left, right = st.columns([1.08, .82], gap="large")
+    with left:
+        st.markdown(
+            '<div class="account-brand"><div class="account-brand-mark">TS</div><div>TRINIXAN<span>SPORTS</span></div></div>'
+            '<div class="account-copy"><div class="account-kicker">✦ MORE THAN A STORE</div>'
+            '<h1>A SPORTS<br>LIFESTYLE<br><span>EXPERIENCE.</span></h1>'
+            '<p>Gear up for every challenge. Discover quality sports essentials, stay connected to the game and make every move count.</p>'
+            '<div class="account-benefits"><span>✓ Premium quality</span><span>✓ Secure shopping</span><span>✓ Local support</span></div></div>'
+            '<div class="account-footnote">TRINIXAN SPORTS&nbsp;&nbsp; • &nbsp;&nbsp;PLAY BOLDER</div>',
+            unsafe_allow_html=True,
         )
-
-    with create_tab:
-        st.markdown("### Join the team")
-        st.caption("Create your Trinixan Sports customer account.")
-        with st.form("customer_signup_form", clear_on_submit=True):
-            full_name = st.text_input("Your name", placeholder="Full name")
-            signup_email = st.text_input("Email address", placeholder="you@example.com")
-            signup_password = st.text_input("Create password", type="password", placeholder="At least 8 characters")
-            confirm_password = st.text_input("Confirm password", type="password")
-            accepted = st.checkbox("I understand that account verification and security emails may be sent.")
-            create_account = st.form_submit_button("Create my account  →", type="primary", use_container_width=True)
-        if create_account:
-            valid_email = re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", signup_email.strip())
-            if not full_name.strip() or not valid_email:
-                st.error("Enter your name and a valid email address.")
-            elif len(signup_password) < 8:
-                st.error("Choose a password with at least 8 characters.")
-            elif signup_password != confirm_password:
-                st.error("Your passwords do not match.")
-            elif not accepted:
-                st.error("Please confirm the account email notice to continue.")
+    with right:
+        with st.container(border=True):
+            st.markdown('<div class="account-card-marker"></div>', unsafe_allow_html=True)
+            st.markdown('<div class="account-card-title">Welcome to Trinixan</div>', unsafe_allow_html=True)
+            st.markdown('<div class="account-card-subtitle">Sign in or create an account to continue.</div>', unsafe_allow_html=True)
+            mode = st.radio("Account action", ["SIGN IN", "SIGN UP"], horizontal=True, label_visibility="collapsed", key="customer_account_mode")
+            if mode == "SIGN IN":
+                st.markdown('<div class="account-card-title" style="font-size:1.18rem">Welcome back</div>', unsafe_allow_html=True)
+                with st.form("customer_signin_form", clear_on_submit=False):
+                    email = st.text_input("Email address", placeholder="you@example.com", key="customer_login_email")
+                    password = st.text_input("Password", type="password", placeholder="Your password", key="customer_login_password")
+                    submitted = st.form_submit_button("Sign in  →", type="primary", use_container_width=True)
+                if submitted:
+                    if not email.strip() or not password:
+                        st.error("Enter your email address and password.")
+                    else:
+                        try:
+                            result = supabase_auth_request(
+                                "token?grant_type=password",
+                                {"email": email.strip().lower(), "password": password},
+                            )
+                            save_customer_session(result)
+                            if customer_auth_user():
+                                st.success("You're signed in. Welcome back!")
+                                st.rerun()
+                            st.error("We couldn't start your session. Please try again.")
+                        except RuntimeError as error:
+                            st.warning(str(error))
+                        except ValueError as error:
+                            st.error(str(error))
+                        except requests.RequestException:
+                            st.error("We couldn't reach the account service. Please try again shortly.")
+                st.caption("Need help accessing your account?")
+                st.link_button("Contact our team", order_url("Hello Trinixan Sports, I need help accessing my customer account."), use_container_width=True)
             else:
-                try:
-                    email_redirect = setting(
-                        "supabase", "email_redirect_url",
-                        "https://trinixan-sports.streamlit.app",
-                    )
-                    result = supabase_auth_request(
-                        f"signup?redirect_to={quote(email_redirect, safe='')}",
-                        {
-                            "email": signup_email.strip().lower(),
-                            "password": signup_password,
-                            "data": {"full_name": full_name.strip(), "name": full_name.strip()},
-                        },
-                    )
-                    if result.get("access_token"):
-                        save_customer_session(result)
-                        st.success("Your account is ready. Welcome to Trinixan Sports!")
-                        st.rerun()
-                    st.success("Account created! Check your email for a verification link before signing in.")
-                except RuntimeError as error:
-                    st.warning(str(error))
-                except ValueError as error:
-                    st.error(str(error))
-                except requests.RequestException:
-                    st.error("We couldn't reach the account service. Please try again shortly.")
-
-    if google_auth_configured():
-        st.markdown('<div class="account-divider"><span>OR CONTINUE WITH</span></div>', unsafe_allow_html=True)
-        if st.button("Continue with Google  ↗", key="account_google_login", use_container_width=True):
-            st.login("google")
-    st.caption("Customer accounts do not grant access to the store administration area.")
-
+                st.markdown('<div class="account-card-title" style="font-size:1.18rem">Join the team</div>', unsafe_allow_html=True)
+                with st.form("customer_signup_form", clear_on_submit=True):
+                    full_name = st.text_input("Full name", placeholder="Your full name")
+                    signup_email = st.text_input("Email address", placeholder="you@example.com")
+                    signup_password = st.text_input("Create password", type="password", placeholder="At least 8 characters")
+                    confirm_password = st.text_input("Confirm password", type="password")
+                    accepted = st.checkbox("I agree to receive account verification and security emails.")
+                    create_account = st.form_submit_button("Create account  →", type="primary", use_container_width=True)
+                if create_account:
+                    valid_email = re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", signup_email.strip())
+                    if not full_name.strip() or not valid_email:
+                        st.error("Enter your name and a valid email address.")
+                    elif len(signup_password) < 8:
+                        st.error("Choose a password with at least 8 characters.")
+                    elif signup_password != confirm_password:
+                        st.error("Your passwords do not match.")
+                    elif not accepted:
+                        st.error("Please confirm the account email notice to continue.")
+                    else:
+                        try:
+                            email_redirect = setting("supabase", "email_redirect_url", "https://trinixan-sports.streamlit.app")
+                            result = supabase_auth_request(
+                                f"signup?redirect_to={quote(email_redirect, safe='')}",
+                                {"email": signup_email.strip().lower(), "password": signup_password,
+                                 "data": {"full_name": full_name.strip(), "name": full_name.strip()}},
+                            )
+                            if result.get("access_token"):
+                                save_customer_session(result)
+                                st.success("Your account is ready. Welcome to Trinixan Sports!")
+                                st.rerun()
+                            st.success("Account created! Check your email for a verification link before signing in.")
+                        except RuntimeError as error:
+                            st.warning(str(error))
+                        except ValueError as error:
+                            st.error(str(error))
+                        except requests.RequestException:
+                            st.error("We couldn't reach the account service. Please try again shortly.")
+            if google_auth_configured():
+                st.markdown('<div class="account-separator"><span>OR CONTINUE WITH</span></div>', unsafe_allow_html=True)
+                if st.button("🌐  Continue with Google", key="account_google_login", use_container_width=True):
+                    st.login("google")
+            st.markdown('<div class="account-google-note">Your customer account never grants store administrator access.</div>', unsafe_allow_html=True)
 
 def render_about() -> None:
     st.markdown('<div class="section-title">More than gear. It is a mindset.</div>', unsafe_allow_html=True)
